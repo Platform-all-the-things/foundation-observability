@@ -11,23 +11,23 @@ groups:
           summary: "Scrape target {{ $labels.job }} ({{ $labels.instance }}) is down"
           description: "Prometheus cannot scrape it, so its dashboards go blank."
       - alert: CollectorExportFailing
-        expr: sum(rate(otelcol_exporter_send_failed_spans_total[5m])) + sum(rate(otelcol_exporter_send_failed_log_records_total[5m])) > 0
+        expr: sum(rate(otelcol_exporter_send_failed_spans[5m])) + sum(rate(otelcol_exporter_send_failed_log_records[5m])) > 0
         for: 5m
         labels: {severity: critical, category: engineering}
         annotations:
           summary: "The OpenTelemetry Collector cannot deliver telemetry to a backend"
           description: "Traces or logs are being lost between the collector and Tempo or Loki."
       - alert: CollectorRefusingData
-        expr: sum(rate(otelcol_receiver_refused_spans_total[5m])) + sum(rate(otelcol_receiver_refused_log_records_total[5m])) > 0
+        expr: sum(rate(otelcol_receiver_refused_spans[5m])) + sum(rate(otelcol_receiver_refused_log_records[5m])) > 0
         for: 5m
         labels: {severity: warning, category: engineering}
         annotations:
           summary: "The collector is refusing telemetry (memory limiter or backpressure)"
       - alert: TelemetryContractViolations
         expr: |
-          (sum(rate({"otelcol_processor_filter_spans.filtered_total"}[10m])) or vector(0))
-          + (sum(rate({"otelcol_processor_filter_logs.filtered_total"}[10m])) or vector(0))
-          + (sum(rate({"otelcol_processor_filter_datapoints.filtered_total"}[10m])) or vector(0)) > 0
+          (sum(rate({"otelcol_processor_filter_spans.filtered"}[10m])) or vector(0))
+          + (sum(rate({"otelcol_processor_filter_logs.filtered"}[10m])) or vector(0))
+          + (sum(rate({"otelcol_processor_filter_datapoints.filtered"}[10m])) or vector(0)) > 0
         for: 10m
         labels: {severity: warning, category: security}
         annotations:

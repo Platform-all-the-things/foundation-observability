@@ -41,12 +41,12 @@ def main():
     a = ap.parse_args()
     bad = 0
 
-    for what, expr in (("collector accepted spans", "sum(otelcol_receiver_accepted_spans_total) > 0"),
-                       ("collector accepted logs", "sum(otelcol_receiver_accepted_log_records_total) > 0"),
+    for what, expr in (("collector accepted spans", "sum(otelcol_receiver_accepted_spans) > 0"),
+                       ("collector accepted logs", "sum(otelcol_receiver_accepted_log_records) > 0"),
                        ("span metrics generated", "sum(traces_spanmetrics_calls_total) > 0"),
                        ("service graph generated", "sum(traces_service_graph_request_total) > 0"),
                        ("loki received lines", "sum(loki_distributor_lines_received_total) > 0"),
-                       ("collector dropped telemetry without org attributes", 'sum({__name__=~"otelcol_processor_filter_spans.filtered_total"}) > 0'),
+                       ("collector dropped telemetry without org attributes", 'sum({__name__=~"otelcol_processor_filter_spans.filtered"}) > 0'),
                        ("all scrape targets up", "min(up) == 1")):
         res = prom_query(a.prometheus, expr)["data"]["result"]
         print(("ok   " if res else "FAIL ") + what)

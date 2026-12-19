@@ -827,7 +827,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "((sum(rate({\"otelcol_processor_filter_spans.filtered_total\"}[$__rate_interval])) or vector(0)) + (sum(rate({\"otelcol_processor_filter_logs.filtered_total\"}[$__rate_interval])) or vector(0)) + (sum(rate({\"otelcol_processor_filter_datapoints.filtered_total\"}[$__rate_interval])) or vector(0))) * 60",
+          "expr": "((sum(rate({\"otelcol_processor_filter_spans.filtered\"}[$__rate_interval])) or vector(0)) + (sum(rate({\"otelcol_processor_filter_logs.filtered\"}[$__rate_interval])) or vector(0)) + (sum(rate({\"otelcol_processor_filter_datapoints.filtered\"}[$__rate_interval])) or vector(0))) * 60",
           "instant": false,
           "legendFormat": "",
           "range": true,

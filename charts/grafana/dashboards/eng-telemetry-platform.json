@@ -193,7 +193,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "(sum(increase({\"otelcol_processor_filter_spans.filtered_total\"}[$__range])) or vector(0)) + (sum(increase({\"otelcol_processor_filter_logs.filtered_total\"}[$__range])) or vector(0)) + (sum(increase({\"otelcol_processor_filter_datapoints.filtered_total\"}[$__range])) or vector(0))",
+          "expr": "(sum(increase({\"otelcol_processor_filter_spans.filtered\"}[$__range])) or vector(0)) + (sum(increase({\"otelcol_processor_filter_logs.filtered\"}[$__range])) or vector(0)) + (sum(increase({\"otelcol_processor_filter_datapoints.filtered\"}[$__range])) or vector(0))",
           "instant": true,
           "legendFormat": "",
           "range": false,
@@ -533,7 +533,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(rate(otelcol_receiver_accepted_spans_total[$__rate_interval]))",
+          "expr": "sum(rate(otelcol_receiver_accepted_spans[$__rate_interval]))",
           "instant": false,
           "legendFormat": "spans",
           "range": true,
@@ -544,7 +544,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(rate(otelcol_receiver_accepted_log_records_total[$__rate_interval]))",
+          "expr": "sum(rate(otelcol_receiver_accepted_log_records[$__rate_interval]))",
           "instant": false,
           "legendFormat": "logs",
           "range": true,
@@ -555,7 +555,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(rate(otelcol_receiver_accepted_metric_points_total[$__rate_interval]))",
+          "expr": "sum(rate(otelcol_receiver_accepted_metric_points[$__rate_interval]))",
           "instant": false,
           "legendFormat": "metric points",
           "range": true,
@@ -627,7 +627,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(rate(otelcol_receiver_refused_spans_total[$__rate_interval]))",
+          "expr": "sum(rate(otelcol_receiver_refused_spans[$__rate_interval]))",
           "instant": false,
           "legendFormat": "refused spans",
           "range": true,
@@ -638,7 +638,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(rate(otelcol_exporter_send_failed_spans_total[$__rate_interval]))",
+          "expr": "sum(rate(otelcol_exporter_send_failed_spans[$__rate_interval]))",
           "instant": false,
           "legendFormat": "export failed spans",
           "range": true,
@@ -649,7 +649,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(rate(otelcol_exporter_send_failed_log_records_total[$__rate_interval]))",
+          "expr": "sum(rate(otelcol_exporter_send_failed_log_records[$__rate_interval]))",
           "instant": false,
           "legendFormat": "export failed logs",
           "range": true,
@@ -717,7 +717,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(rate({\"otelcol_processor_filter_spans.filtered_total\"}[$__rate_interval]))",
+          "expr": "sum(rate({\"otelcol_processor_filter_spans.filtered\"}[$__rate_interval]))",
           "instant": false,
           "legendFormat": "spans",
           "range": true,
@@ -728,7 +728,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(rate({\"otelcol_processor_filter_logs.filtered_total\"}[$__rate_interval]))",
+          "expr": "sum(rate({\"otelcol_processor_filter_logs.filtered\"}[$__rate_interval]))",
           "instant": false,
           "legendFormat": "logs",
           "range": true,
@@ -739,7 +739,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(rate({\"otelcol_processor_filter_datapoints.filtered_total\"}[$__rate_interval]))",
+          "expr": "sum(rate({\"otelcol_processor_filter_datapoints.filtered\"}[$__rate_interval]))",
           "instant": false,
           "legendFormat": "datapoints",
           "range": true,

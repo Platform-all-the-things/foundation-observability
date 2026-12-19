@@ -17,8 +17,8 @@ replicaCount: 1
 # Multi-arch (amd64 and arm64), pinned by digest.
 image:
   repository: docker.io/otel/opentelemetry-collector-contrib
-  tag: "0.142.0"
-  digest: "sha256:38c349c3b7a2fd7ea46700cde8fa13d35b699ef2ce245bdf34dae2a413512f76"
+  tag: "0.167.0"
+  digest: "sha256:f563e1c93442c64c14b6922c9ec92ef611b74af509987e17014e685d64f2b8d0"
 
 containerPort: 4318
 args: []
