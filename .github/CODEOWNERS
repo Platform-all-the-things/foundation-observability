@@ -1,0 +1,4 @@
+# Code ownership for foundation-observability (plan D7: team topology).
+# Foundation-profile infrastructure. Owned by platform-foundation until the dedicated
+# `observability` team exists; then point this at it.
+* @Platform-all-the-things/platform-foundation

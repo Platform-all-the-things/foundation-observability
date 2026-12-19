@@ -1,0 +1,123 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  charts:
+    uses: Platform-all-the-things/governance-org/.github/workflows/helm-chart-ci.yml@main
+    with:
+      governance-ref: main
+      adapters-path: adapters
+      # The shared workflow installs the cloud-adapter chart from GHCR first, and nothing is
+      # published there yet. The kind-install job below does the same install without it.
+      kind-install: false
+      extra-check: scripts/guard-checks.sh
+
+  forbidden-terms:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Platform-all-the-things/governance-org
+          path: .governance
+          persist-credentials: false
+      - name: Forbidden terms, secret scan, licence
+        run: |
+          python3 .governance/lint/forbidden_terms.py .
+          python3 .governance/lint/baseline_scan.py .
+          python3 .governance/lint/check_licence.py .
+
+  actionlint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: actionlint
+        uses: docker://rhysd/actionlint:1.7.7@sha256:887a259a5a534f3c4f36cb02dca341673c6089431057242cdc931e9f133147e9
+        with:
+          args: -color
+
+  config-and-rules:
+    # The products' own validators on the rendered configuration, and the alert rule tests.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+        with:
+          version: v4.3.3
+      - name: Install PyYAML
+        run: python3 -m pip install --user pyyaml==6.0.3
+      - run: scripts/config-check.sh
+      - run: scripts/rules-check.sh
+
+  e2e:
+    # The pinned images with the rendered configuration, synthetic telemetry through the
+    # collector, then every dashboard query is executed against the live data.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+        with:
+          version: v4.3.3
+      - name: Install PyYAML
+        run: python3 -m pip install --user pyyaml==6.0.3
+      - name: Start the stack and the synthetic producer
+        run: scripts/e2e-docker.sh up
+      - name: Let data flow through the pipelines
+        run: sleep 150
+      - name: Check pipelines and dashboard queries
+        run: scripts/e2e-docker.sh check
+      - name: Container logs
+        if: failure()
+        run: |
+          for c in synthetic otel-collector prometheus tempo loki grafana; do echo "::group::$c"; docker logs --tail 60 "$c" || true; echo "::endgroup::"; done
+      - name: Stop
+        if: always()
+        run: scripts/e2e-docker.sh down
+
+  kind-install:
+    # Install every chart on a kind cluster and run helm test (not verifiable from the
+    # sandbox the charts were written in: first real run is this job).
+    runs-on: ubuntu-latest
+    needs: charts
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+        with:
+          version: v4.3.3
+      - uses: helm/kind-action@ea822c7bf1874f08e5a491df991c228edffc3376 # v1.15.2
+        with:
+          cluster_name: observability-ci
+      - name: Install and test
+        run: |
+          set -euo pipefail
+          kubectl create namespace foundation-observability
+          kubectl label namespace foundation-observability pod-security.kubernetes.io/enforce=restricted
+          for c in loki tempo prometheus otel-collector grafana; do
+            helm dependency build "charts/$c"
+            helm upgrade --install "$c" "charts/$c" -n foundation-observability \
+              -f adapters/local/values.yaml -f "charts/$c/values-local.yaml"
+          done
+          kubectl -n foundation-observability rollout status deploy --timeout=5m
+          for c in loki tempo prometheus otel-collector grafana; do
+            helm test "$c" -n foundation-observability --timeout 2m
+          done
+      - name: Diagnostics
+        if: failure()
+        run: kubectl get all,events -A --sort-by=.lastTimestamp | tail -80

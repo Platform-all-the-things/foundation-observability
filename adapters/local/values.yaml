@@ -1,0 +1,12 @@
+# Cloud adapter: local kind cluster (arm64 or amd64). Install target 1.
+global:
+  cloud:
+    provider: local
+    region: local
+    nodeSelector: {}
+    tolerations: []
+    storage:
+      provisioner: rancher.io/local-path
+      parameters: {}
+      allowVolumeExpansion: false
+    installable: true

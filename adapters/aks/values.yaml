@@ -1,0 +1,16 @@
+# Cloud adapter: Azure Kubernetes Service. Install target 3.
+# Assumes the Azure Disk CSI driver (on by default) and, for cloudIdentity,
+# the OIDC issuer plus Microsoft Entra Workload ID enabled on the cluster.
+global:
+  cloud:
+    provider: aks
+    region: ""            # e.g. malaysiawest; informational, set at install time
+    nodeSelector:
+      kubernetes.io/os: linux
+    tolerations: []
+    storage:
+      provisioner: disk.csi.azure.com
+      parameters:
+        skuName: StandardSSD_LRS
+      allowVolumeExpansion: true
+    installable: true

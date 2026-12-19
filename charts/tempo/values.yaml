@@ -1,0 +1,105 @@
+global:
+  cloud:
+    provider: ""
+    region: ""
+    nodeSelector: {}
+    tolerations: []
+  environment: ""
+  org:
+    profile: foundation
+    owner: platform-foundation
+    repo: foundation-observability
+
+nameOverride: ""
+fullnameOverride: ""
+replicaCount: 1
+
+# Multi-arch (amd64 and arm64), pinned by digest.
+image:
+  repository: docker.io/grafana/tempo
+  tag: "3.1.2"
+  digest: "sha256:9864b014568ad47fb5e8aab0a7b177c93fd4c0de73d80b2d7375a17cf0b0a731"
+
+containerPort: 3200
+args: []
+env: []
+
+podSecurityContext:
+  runAsUser: 10001
+  fsGroup: 10001
+
+serviceAccount:
+  create: true
+  name: ""
+  automountToken: false
+  cloudIdentity: ""
+
+service:
+  type: ClusterIP
+  port: 3200            # query API; OTLP/gRPC (4317) is added by this chart
+  internal: true
+  loadBalancerSourceRanges: []
+
+telemetry:
+  otlpEndpoint: ""
+
+podAnnotations: {}
+
+# Plan D10: 7-day retention, about 1.5 GB of the 5 GB in-cluster budget, full sampling.
+retention: 168h
+dataVolumeSizeLimit: 1536Mi
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    cpu: "1"
+    memory: 1Gi
+
+probes:
+  readiness:
+    httpGet:
+      path: /ready
+      port: http
+    periodSeconds: 5
+  liveness:
+    httpGet:
+      path: /ready
+      port: http
+    periodSeconds: 20
+
+extraVolumes: []
+extraVolumeMounts:
+  - name: config
+    mountPath: /etc/tempo
+    readOnly: true
+  - name: data
+    mountPath: /var/tempo
+
+test:
+  path: /ready
+
+backends:
+  prometheusRemoteWrite: http://prometheus:9090/api/v1/write
+
+# Span attributes turned into Prometheus labels by the span-metrics generator. These feed the
+# security dashboards (tool grants, SPIFFE identity), so keep the list in step with them.
+spanMetricsDimensions:
+  - deployment.environment.name
+  - org.profile
+  - org.owner
+  - jwt.sub
+  - gen_ai.operation.name
+  - gen_ai.agent.name
+  - gen_ai.tool.name
+  - mcp.method.name
+  - error.type
+  - reason
+  - synthetic
+
+# helm test image: the tempo image has no shell tools, so the test uses busybox (multi-arch, pinned).
+testImage:
+  repository: docker.io/library/busybox
+  tag: "1.37.0"
+  digest: "sha256:5b0da975d434fb4475a57a353c505122dffbe8b066b7414a3a4391e20bc41028"

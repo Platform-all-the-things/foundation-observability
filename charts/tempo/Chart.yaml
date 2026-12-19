@@ -1,0 +1,16 @@
+apiVersion: v2
+name: tempo
+description: "Grafana Tempo in single-binary mode: stores traces for 7 days and generates span metrics and the service graph into Prometheus."
+type: application
+version: 0.1.0
+appVersion: "3.1.2"
+home: https://github.com/Platform-all-the-things/foundation-observability
+sources:
+  - https://github.com/Platform-all-the-things/foundation-observability
+dependencies:
+  - name: platform-service
+    version: 0.1.0
+    repository: file://../platform-service
+annotations:
+  org.profile: foundation
+  org.owner: platform-foundation

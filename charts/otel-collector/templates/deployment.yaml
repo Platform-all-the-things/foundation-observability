@@ -1,0 +1,1 @@
+{{ include "otel-collector.deployment" . }}

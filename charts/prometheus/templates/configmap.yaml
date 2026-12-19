@@ -1,0 +1,93 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "platform-service.fullname" . }}-config
+  labels:
+    {{- include "platform-service.labels" . | nindent 4 }}
+data:
+  prometheus.yml: |
+    global:
+      scrape_interval: 15s
+      evaluation_interval: 15s
+      external_labels:
+        environment: {{ .Values.global.environment }}
+        cloud_provider: {{ .Values.global.cloud.provider }}
+    rule_files:
+      - /etc/prometheus/rules-*.yaml
+    scrape_configs:
+      {{- range $job, $target := dict "prometheus" "localhost:9090" "otel-collector" .Values.targets.otelCollector "tempo" .Values.targets.tempo "loki" .Values.targets.loki "grafana" .Values.targets.grafana }}
+      - job_name: {{ $job }}
+        static_configs:
+          - targets: [{{ $target | quote }}]
+            labels:
+              org_profile: foundation
+              org_owner: platform-foundation
+              org_repo: foundation-observability
+      {{- end }}
+      {{- if .Values.kubernetesDiscovery.enabled }}
+      - job_name: kubernetes-pods
+        sample_limit: {{ .Values.limits.sampleLimit }}
+        label_limit: {{ .Values.limits.labelLimit }}
+        kubernetes_sd_configs:
+          - role: pod
+            {{- with .Values.kubernetesDiscovery.namespaces }}
+            namespaces:
+              names:
+                {{- toYaml . | nindent 16 }}
+            {{- end }}
+        relabel_configs:
+          - source_labels: [__meta_kubernetes_pod_annotation_prometheus_io_scrape]
+            action: keep
+            regex: "true"
+          - source_labels: [__meta_kubernetes_pod_phase]
+            action: drop
+            regex: Pending|Succeeded|Failed
+          - source_labels: [__meta_kubernetes_pod_annotation_prometheus_io_path]
+            action: replace
+            target_label: __metrics_path__
+            regex: (.+)
+          - source_labels: [__address__, __meta_kubernetes_pod_annotation_prometheus_io_port]
+            action: replace
+            regex: ([^:]+)(?::\d+)?;(\d+)
+            replacement: $1:$2
+            target_label: __address__
+          {{- include "prometheus.podLabelRelabels" . | nindent 10 }}
+      {{- range .Values.platformApps }}
+      - job_name: {{ .name }}
+        metrics_path: {{ .path }}
+        sample_limit: {{ $.Values.limits.sampleLimit }}
+        label_limit: {{ $.Values.limits.labelLimit }}
+        {{- if .bearerTokenSecret.name }}
+        authorization:
+          type: Bearer
+          credentials_file: /etc/prometheus-secrets/{{ .name }}/token
+        {{- end }}
+        kubernetes_sd_configs:
+          - role: pod
+            {{- with $.Values.kubernetesDiscovery.namespaces }}
+            namespaces:
+              names:
+                {{- toYaml . | nindent 16 }}
+            {{- end }}
+        relabel_configs:
+          - source_labels: [__meta_kubernetes_pod_label_app_kubernetes_io_name]
+            action: keep
+            regex: {{ .name }}
+          - source_labels: [__meta_kubernetes_pod_phase]
+            action: drop
+            regex: Pending|Succeeded|Failed
+          - source_labels: [__address__]
+            action: replace
+            regex: ([^:]+)(?::\d+)?
+            replacement: $1:{{ .port }}
+            target_label: __address__
+          {{- include "prometheus.podLabelRelabels" $ | nindent 10 }}
+      {{- end }}
+      {{- end }}
+      {{- with .Values.extraScrapeConfigs }}
+      {{- toYaml . | nindent 6 }}
+      {{- end }}
+  {{- range $path, $_ := .Files.Glob "rules/*.yaml" }}
+  rules-{{ base $path }}: |
+    {{- $.Files.Get $path | nindent 4 }}
+  {{- end }}

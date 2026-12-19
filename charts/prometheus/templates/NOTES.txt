@@ -1,0 +1,3 @@
+prometheus {{ .Chart.Version }} on {{ .Values.global.cloud.provider }} ({{ .Values.global.environment }}), retention {{ .Values.retention.time }} / {{ .Values.retention.size }}.
+
+  kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "platform-service.fullname" . }} 9090:{{ .Values.service.port }}

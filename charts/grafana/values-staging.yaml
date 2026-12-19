@@ -1,0 +1,5 @@
+global:
+  environment: staging
+auth:
+  adminPasswordSecret:
+    name: grafana-admin   # Secret created by the operator; the chart does not create it

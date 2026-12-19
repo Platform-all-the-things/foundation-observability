@@ -1,0 +1,2 @@
+tempo {{ .Chart.Version }} on {{ .Values.global.cloud.provider }} ({{ .Values.global.environment }}), block retention {{ .Values.retention }}.
+OTLP/gRPC in: {{ include "platform-service.fullname" . }}.{{ .Release.Namespace }}:4317. Query API: :{{ .Values.service.port }}.

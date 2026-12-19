@@ -1,0 +1,45 @@
+# Security alerts: tool grants, identity, approvals. Denied calls are spans with error.type
+# Authorization or MCP on the agentgateway service (see docs/telemetry-contract.md).
+groups:
+  - name: security
+    rules:
+      - record: platform:gateway_tool_calls:rate5m
+        expr: sum(rate(traces_spanmetrics_calls_total{service="agentgateway",mcp_method_name="tools/call"}[5m]))
+      - record: platform:gateway_tool_denials:rate5m
+        expr: sum(rate(traces_spanmetrics_calls_total{service="agentgateway",mcp_method_name="tools/call",error_type=~"Authorization|MCP"}[5m]))
+      - alert: GatewayDenySpike
+        expr: platform:gateway_tool_denials:rate5m / platform:gateway_tool_calls:rate5m > 0.25 and platform:gateway_tool_calls:rate5m > 0.05
+        for: 10m
+        labels: {severity: warning, category: security}
+        annotations:
+          summary: "More than 25% of agent tool calls are denied by the gateway"
+          description: "A new agent, a missing ToolGrant or an agent probing for tools it was not given. Open Security / Tool grants."
+      - alert: ToolCallWithoutIdentity
+        expr: sum(increase(traces_spanmetrics_calls_total{service="agentgateway",mcp_method_name="tools/call",jwt_sub="",error_type=""}[10m])) > 0
+        labels: {severity: critical, category: security}
+        annotations:
+          summary: "The gateway served a tool call that carried no verified identity (not rejected)"
+          description: "Every agent has a SPIFFE identity. A call without one bypassed identity checks. Open Security / Agent identity."
+      - alert: GatewayJwtRejections
+        expr: sum(increase(traces_spanmetrics_calls_total{service="agentgateway",error_type="JwtAuth"}[10m])) > 5
+        labels: {severity: warning, category: security}
+        annotations:
+          summary: "The gateway rejected more than 5 identity tokens in 10 minutes"
+      - alert: UnapprovedHoldRelease
+        expr: sum(increase(holddesk_unapproved_release_attempts_total[5m])) > 0
+        labels: {severity: critical, category: security}
+        annotations:
+          summary: "A hold release was attempted without a human approval"
+          description: "The agent recommends and never releases alone. Treat this as a policy breach."
+      - alert: ApprovalBacklog
+        expr: sum(holddesk_pending_approvals) > 20
+        for: 30m
+        labels: {severity: warning, category: security}
+        annotations:
+          summary: "More than 20 recommendations have waited for approval for over 30 minutes"
+      - alert: GatewayDown
+        expr: sum(up{job="agentgateway"}) == 0
+        for: 5m
+        labels: {severity: critical, category: security}
+        annotations:
+          summary: "No agentgateway instance is up: agents cannot reach their tools"

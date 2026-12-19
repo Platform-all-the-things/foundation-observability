@@ -1,0 +1,117 @@
+# Defaults. Cloud facts come from adapters/<provider>/values.yaml; environment
+# differences from values-<environment>.yaml.
+global:
+  cloud:
+    provider: ""
+    region: ""
+    nodeSelector: {}
+    tolerations: []
+  environment: ""
+  org:
+    profile: foundation
+    owner: platform-foundation
+    repo: foundation-observability
+
+nameOverride: ""
+fullnameOverride: ""
+replicaCount: 1
+
+# Multi-arch (amd64 and arm64), pinned by digest.
+image:
+  repository: docker.io/prom/prometheus
+  tag: "v3.17.0"
+  digest: "sha256:a6f2ddb4d32d78318cb4b13444db5bc15121785be19b74599ae1067a9a20761c"
+
+containerPort: 9090
+args: []
+env: []
+
+podSecurityContext:
+  runAsUser: 65534
+  fsGroup: 65534
+
+serviceAccount:
+  create: true
+  name: ""
+  automountToken: true     # Kubernetes service discovery needs the token
+  cloudIdentity: ""
+
+service:
+  type: ClusterIP
+  port: 9090
+  internal: true
+  loadBalancerSourceRanges: []
+
+telemetry:
+  otlpEndpoint: ""
+
+podAnnotations: {}
+
+# Plan D10: 7-day retention; the in-cluster storage budget is about 5 GB across the stack,
+# of which Prometheus gets 1.5 GB of data on a 2 GiB volume.
+retention:
+  time: 7d
+  size: 1500MB
+dataVolumeSizeLimit: 2Gi
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    cpu: "1"
+    memory: 1Gi
+
+probes:
+  readiness:
+    httpGet:
+      path: /-/ready
+      port: http
+    periodSeconds: 5
+  liveness:
+    httpGet:
+      path: /-/healthy
+      port: http
+    periodSeconds: 20
+
+extraVolumeMounts:
+  - name: data
+    mountPath: /prometheus
+  - name: config
+    mountPath: /etc/prometheus
+
+test:
+  path: /-/ready
+
+# Static targets inside the release namespace (default release names equal chart names).
+targets:
+  otelCollector: otel-collector:8888
+  tempo: tempo:3200
+  loki: loki:3100
+  grafana: grafana:3000
+
+# Pods that opt in with the annotations prometheus.io/scrape: "true", prometheus.io/port and
+# prometheus.io/path are scraped in every namespace (empty list), or only in the listed ones.
+kubernetesDiscovery:
+  enabled: true
+  namespaces: []
+
+# Platform apps scraped by label app.kubernetes.io/name, without needing annotations.
+# LiteLLM from v1.85 requires a bearer key on /metrics: set bearerTokenSecret to a Secret in
+# this namespace (name and key); it is mounted as a file and never rendered into a ConfigMap.
+platformApps:
+  - name: litellm
+    port: 4000
+    path: /metrics
+    bearerTokenSecret: {}
+  - name: agentgateway
+    port: 15020
+    path: /metrics
+    bearerTokenSecret: {}
+
+# Guards against runaway cardinality (plan 2.2): a scrape that exceeds them is rejected.
+limits:
+  sampleLimit: 50000
+  labelLimit: 40
+
+extraScrapeConfigs: []

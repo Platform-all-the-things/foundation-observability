@@ -1,0 +1,87 @@
+global:
+  cloud:
+    provider: ""
+    region: ""
+    nodeSelector: {}
+    tolerations: []
+  environment: ""
+  org:
+    profile: foundation
+    owner: platform-foundation
+    repo: foundation-observability
+
+nameOverride: ""
+fullnameOverride: ""
+replicaCount: 1
+
+# Multi-arch (amd64 and arm64), pinned by digest.
+image:
+  repository: docker.io/grafana/loki
+  tag: "3.7.11"
+  digest: "sha256:4c86f2ad5003304c8da84d29da2279b04eb999d716f8089c88e4fa4a44b0781e"
+
+containerPort: 3100
+args: []
+env: []
+
+podSecurityContext:
+  runAsUser: 10001
+  fsGroup: 10001
+
+serviceAccount:
+  create: true
+  name: ""
+  automountToken: false
+  cloudIdentity: ""
+
+service:
+  type: ClusterIP
+  port: 3100
+  internal: true
+  loadBalancerSourceRanges: []
+
+telemetry:
+  otlpEndpoint: ""
+
+podAnnotations: {}
+
+# Plan D10: 7-day retention, about 1 GB of the 5 GB in-cluster budget.
+retention: 168h
+dataVolumeSizeLimit: 1Gi
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 192Mi
+  limits:
+    cpu: 500m
+    memory: 768Mi
+
+probes:
+  readiness:
+    httpGet:
+      path: /ready
+      port: http
+    periodSeconds: 5
+  liveness:
+    httpGet:
+      path: /ready
+      port: http
+    periodSeconds: 20
+
+extraVolumes: []
+extraVolumeMounts:
+  - name: config
+    mountPath: /etc/loki
+    readOnly: true
+  - name: data
+    mountPath: /loki
+
+test:
+  path: /ready
+
+# helm test image: the loki image has no shell tools, so the test uses busybox (multi-arch, pinned).
+testImage:
+  repository: docker.io/library/busybox
+  tag: "1.37.0"
+  digest: "sha256:5b0da975d434fb4475a57a353c505122dffbe8b066b7414a3a4391e20bc41028"
