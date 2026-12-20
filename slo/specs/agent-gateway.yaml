@@ -1,0 +1,20 @@
+version: "prometheus/v1"
+service: "agent-gateway"
+labels:
+  owner: platform-foundation
+  tier: "1"
+slos:
+  - name: "requests-served"
+    objective: 99.5
+    description: "agentgateway answers without a server error. Denials by policy are correct behaviour and do not count."
+    sli:
+      events:
+        error_query: sum(rate(agentgateway_requests_total{status=~"5.."}[{{.window}}]))
+        total_query: sum(rate(agentgateway_requests_total[{{.window}}]))
+    alerting:
+      name: AgentGatewayAvailability
+      labels: {category: security}
+      annotations:
+        summary: "The agent gateway is returning server errors faster than the 99.5% objective allows"
+      page_alert: {labels: {severity: critical}}
+      ticket_alert: {labels: {severity: warning}}

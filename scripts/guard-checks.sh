@@ -22,6 +22,9 @@ done
 expect_fail "grafana: staging without admin secret" charts/grafana "${A[@]}" -f charts/grafana/values-staging.yaml --set auth.adminPasswordSecret.name=
 expect_fail "sandbox profile to production" charts/prometheus "${A[@]}" -f charts/prometheus/values-production.yaml --set global.org.profile=sandbox
 
+# SLO rules are generated from slo/specs by Sloth (needs docker; skipped where docker is absent).
+if command -v docker >/dev/null 2>&1; then scripts/build-slos.sh --check || fail=1; fi
+
 # Dashboards are generated: the committed JSON must be what the generator writes.
 tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
 python3 -I dashboards/src/build.py "$tmp" >/dev/null

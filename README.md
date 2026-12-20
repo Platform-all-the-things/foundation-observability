@@ -19,6 +19,7 @@ no managed monitoring service.
 | `charts/grafana` | Grafana with provisioned data sources (metrics to traces to logs links) and the dashboards in `charts/grafana/dashboards/`. |
 | `charts/platform-service` | Vendored copy of the org's library chart from `foundation-cluster` (v0.1.0). Replace with a published dependency once the chart is on GHCR. |
 | `dashboards/src` | Dashboards as code: a small Python builder. `python3 -I dashboards/src/build.py` regenerates the JSON; CI fails when the committed JSON is stale. |
+| `slo/specs`, `slo/windows` | SLOs as Sloth specs (7-day period, multi-window burn-rate alerts). `scripts/build-slos.sh` compiles them to `charts/prometheus/rules/slo-*.yaml`; CI fails when those are stale. |
 | `tools/synthetic` | Generated telemetry (agent runs, gateway allows and denies with SPIFFE identities, LiteLLM and Hold Desk series). Labelled `synthetic`, and the dashboards show a SYNTHETIC LOAD banner while it flows. |
 | `tests/rules` | `promtool` unit tests for the alert rules. |
 | `docs/telemetry-contract.md` | What every producer must emit for the dashboards to light up. |
@@ -26,7 +27,7 @@ no managed monitoring service.
 
 ## Dashboards
 
-Engineering: **Service health (RED)**, **LLM usage and cost (LiteLLM)**, **Agent runs**, **Telemetry platform health**.
+Engineering: **Service health (RED)**, **LLM usage and cost (LiteLLM)**, **Agent runs**, **Service level objectives**, **Telemetry platform health**.
 Security: **Tool grants (agentgateway)**, **Agent identity (SPIFFE)**, **Approvals and policy violations**.
 
 Each one answers a question in its description; see `docs/telemetry-contract.md` for the series behind it.

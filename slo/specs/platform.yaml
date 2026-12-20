@@ -1,0 +1,23 @@
+# Service level objectives for the platform, as Sloth specs (plan D1: SLOs are spec files compiled to
+# burn-rate rules). `scripts/build-slos.sh` writes charts/prometheus/rules/slo-*.yaml from these; CI
+# fails when the committed rules are stale. The period is 7 days because retention is 7 days (plan D10).
+version: "prometheus/v1"
+service: "model-gateway"
+labels:
+  owner: platform-foundation
+  tier: "1"
+slos:
+  - name: "requests-succeed"
+    objective: 99
+    description: "Model requests through LiteLLM succeed (rate limits and upstream errors count as failures)."
+    sli:
+      events:
+        error_query: sum(rate(litellm_proxy_failed_requests_metric_total[{{.window}}]))
+        total_query: sum(rate(litellm_proxy_total_requests_metric_total[{{.window}}]))
+    alerting:
+      name: ModelGatewayAvailability
+      labels: {category: engineering}
+      annotations:
+        summary: "Model requests are failing faster than the 99% objective allows"
+      page_alert: {labels: {severity: critical}}
+      ticket_alert: {labels: {severity: warning}}
