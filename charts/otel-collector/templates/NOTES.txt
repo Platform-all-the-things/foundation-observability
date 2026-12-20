@@ -1,0 +1,4 @@
+otel-collector {{ .Chart.Version }} on {{ .Values.global.cloud.provider }} ({{ .Values.global.environment }}).
+
+Send OTLP to {{ include "platform-service.fullname" . }}.{{ .Release.Namespace }}:4317 (gRPC) or :{{ .Values.service.port }} (HTTP).
+Required resource attributes ({{ if .Values.requiredAttributes.enforce }}enforced{{ else }}not enforced{{ end }}): {{ join ", " .Values.requiredAttributes.names }}.

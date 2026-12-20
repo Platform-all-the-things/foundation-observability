@@ -1,0 +1,101 @@
+global:
+  cloud:
+    provider: ""
+    region: ""
+    nodeSelector: {}
+    tolerations: []
+  environment: ""
+  org:
+    profile: foundation
+    owner: platform-foundation
+    repo: foundation-observability
+
+nameOverride: ""
+fullnameOverride: ""
+replicaCount: 1
+
+# Multi-arch (amd64 and arm64), pinned by digest.
+image:
+  repository: docker.io/otel/opentelemetry-collector-contrib
+  tag: "0.142.0"
+  digest: "sha256:38c349c3b7a2fd7ea46700cde8fa13d35b699ef2ce245bdf34dae2a413512f76"
+
+containerPort: 4318
+args: []
+env: []
+
+podSecurityContext:
+  runAsUser: 10001
+  fsGroup: 10001
+
+serviceAccount:
+  create: true
+  name: ""
+  automountToken: false
+  cloudIdentity: ""
+
+service:
+  type: ClusterIP
+  port: 4318            # OTLP/HTTP; OTLP/gRPC (4317) and the collector's own metrics (8888) are added by this chart
+  internal: true
+  loadBalancerSourceRanges: []
+
+telemetry:
+  otlpEndpoint: ""
+
+podAnnotations: {}
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 192Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
+
+probes:
+  readiness:
+    httpGet:
+      path: /
+      port: 13133
+    periodSeconds: 5
+  liveness:
+    httpGet:
+      path: /
+      port: 13133
+    periodSeconds: 20
+
+extraVolumes: []
+extraVolumeMounts:
+  - name: config
+    mountPath: /etc/otelcol
+    readOnly: true
+
+test:
+  path: /
+
+# Backends, by in-namespace service name.
+backends:
+  prometheusRemoteWrite: http://prometheus:9090/api/v1/write
+  tempoOtlp: tempo:4317
+  lokiOtlp: http://loki:3100/otlp
+
+# Plan 2.2: telemetry must carry these resource attributes. With enforce on, the collector
+# drops anything that lacks one of them (and counts it, see the "Telemetry contract"
+# dashboard). Turn enforce off only while onboarding a producer.
+requiredAttributes:
+  enforce: true
+  names:
+    - service.name
+    - service.version
+    - deployment.environment.name
+    - org.profile
+    - org.owner
+    - org.repo
+
+
+# helm test image: the otel-collector image has no shell tools, so the test uses busybox (multi-arch, pinned).
+testImage:
+  repository: docker.io/library/busybox
+  tag: "1.37.0"
+  digest: "sha256:5b0da975d434fb4475a57a353c505122dffbe8b066b7414a3a4391e20bc41028"

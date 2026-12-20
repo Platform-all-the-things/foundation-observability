@@ -1,0 +1,52 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "platform-service.fullname" . }}-config
+  labels:
+    {{- include "platform-service.labels" . | nindent 4 }}
+data:
+  tempo.yaml: |
+    stream_over_http_enabled: true
+    server:
+      http_listen_port: 3200
+      log_level: info
+    distributor:
+      receivers:
+        otlp:
+          protocols:
+            grpc:
+              endpoint: 0.0.0.0:4317
+    storage:
+      trace:
+        backend: local
+        wal:
+          path: /var/tempo/wal
+        local:
+          path: /var/tempo/blocks
+    # Tempo 3: block retention lives on the backend scheduler (the compactor block is gone).
+    backend_scheduler:
+      provider:
+        compaction:
+          compaction:
+            block_retention: {{ .Values.retention }}
+    metrics_generator:
+      registry:
+        external_labels:
+          source: tempo
+          environment: {{ .Values.global.environment }}
+      storage:
+        path: /var/tempo/generator/wal
+        remote_write:
+          - url: {{ .Values.backends.prometheusRemoteWrite }}
+            send_exemplars: true
+      processor:
+        span_metrics:
+          dimensions:
+            {{- toYaml .Values.spanMetricsDimensions | nindent 12 }}
+        service_graphs:
+          dimensions:
+            - deployment.environment.name
+    overrides:
+      defaults:
+        metrics_generator:
+          processors: [service-graphs, span-metrics]

@@ -1,0 +1,47 @@
+# Engineering alerts: the telemetry stack itself. Thresholds are for the demo-sized stack
+# (plan D10); revisit them when the sizing changes.
+groups:
+  - name: telemetry-platform
+    rules:
+      - alert: ScrapeTargetDown
+        expr: up == 0
+        for: 5m
+        labels: {severity: warning, category: engineering}
+        annotations:
+          summary: "Scrape target {{ $labels.job }} ({{ $labels.instance }}) is down"
+          description: "Prometheus cannot scrape it, so its dashboards go blank."
+      - alert: CollectorExportFailing
+        expr: sum(rate(otelcol_exporter_send_failed_spans_total[5m])) + sum(rate(otelcol_exporter_send_failed_log_records_total[5m])) > 0
+        for: 5m
+        labels: {severity: critical, category: engineering}
+        annotations:
+          summary: "The OpenTelemetry Collector cannot deliver telemetry to a backend"
+          description: "Traces or logs are being lost between the collector and Tempo or Loki."
+      - alert: CollectorRefusingData
+        expr: sum(rate(otelcol_receiver_refused_spans_total[5m])) + sum(rate(otelcol_receiver_refused_log_records_total[5m])) > 0
+        for: 5m
+        labels: {severity: warning, category: engineering}
+        annotations:
+          summary: "The collector is refusing telemetry (memory limiter or backpressure)"
+      - alert: TelemetryContractViolations
+        expr: |
+          (sum(rate({"otelcol_processor_filter_spans.filtered_total"}[10m])) or vector(0))
+          + (sum(rate({"otelcol_processor_filter_logs.filtered_total"}[10m])) or vector(0))
+          + (sum(rate({"otelcol_processor_filter_datapoints.filtered_total"}[10m])) or vector(0)) > 0
+        for: 10m
+        labels: {severity: warning, category: security}
+        annotations:
+          summary: "A producer sends telemetry without the required org attributes and the collector drops it"
+          description: "Required: service.name, service.version, deployment.environment.name, org.profile, org.owner, org.repo. See the Telemetry platform health dashboard."
+      - alert: PrometheusCardinalityLimitHit
+        expr: sum by (job) (increase(prometheus_target_scrapes_exceeded_sample_limit_total[15m])) + sum by (job) (increase(prometheus_target_scrapes_exceeded_label_limit_total[15m])) > 0
+        labels: {severity: warning, category: engineering}
+        annotations:
+          summary: "Scrapes of {{ $labels.job }} are rejected by the sample or label limit"
+      - alert: PrometheusStorageNearCap
+        expr: (prometheus_tsdb_storage_blocks_bytes + prometheus_tsdb_wal_storage_size_bytes) > 1.3e9
+        for: 15m
+        labels: {severity: warning, category: engineering}
+        annotations:
+          summary: "Prometheus storage is over 1.3 GB of its 1.5 GB cap"
+          description: "Oldest data will be dropped first. Raise retention.size and the volume limit, or cut series."

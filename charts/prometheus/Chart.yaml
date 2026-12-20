@@ -1,0 +1,16 @@
+apiVersion: v2
+name: prometheus
+description: "Prometheus with 7-day retention and a 1.5 GB size cap: scrapes platform services, receives remote write from the collector and Tempo, and evaluates the alert and recording rules kept in this repository."
+type: application
+version: 0.1.0
+appVersion: "v3.17.0"
+home: https://github.com/Platform-all-the-things/foundation-observability
+sources:
+  - https://github.com/Platform-all-the-things/foundation-observability
+dependencies:
+  - name: platform-service
+    version: 0.1.0
+    repository: file://../platform-service
+annotations:
+  org.profile: foundation
+  org.owner: platform-foundation

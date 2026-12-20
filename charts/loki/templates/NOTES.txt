@@ -1,0 +1,2 @@
+loki {{ .Chart.Version }} on {{ .Values.global.cloud.provider }} ({{ .Values.global.environment }}), retention {{ .Values.retention }}.
+OTLP logs in: http://{{ include "platform-service.fullname" . }}.{{ .Release.Namespace }}:{{ .Values.service.port }}/otlp

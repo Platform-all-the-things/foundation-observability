@@ -1,0 +1,16 @@
+apiVersion: v2
+name: loki
+description: "Grafana Loki in single-binary mode: stores logs for 7 days and accepts OTLP logs from the collector."
+type: application
+version: 0.1.0
+appVersion: "3.7.11"
+home: https://github.com/Platform-all-the-things/foundation-observability
+sources:
+  - https://github.com/Platform-all-the-things/foundation-observability
+dependencies:
+  - name: platform-service
+    version: 0.1.0
+    repository: file://../platform-service
+annotations:
+  org.profile: foundation
+  org.owner: platform-foundation

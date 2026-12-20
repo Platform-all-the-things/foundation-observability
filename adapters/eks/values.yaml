@@ -1,0 +1,16 @@
+# Cloud adapter: Amazon EKS. RENDER AND LINT ONLY: no install target in this showcase.
+# The values are kept realistic so the rendered manifests validate, but scripts/install.sh
+# refuses this provider. Assumes the EBS CSI driver add-on and IRSA or Pod Identity.
+global:
+  cloud:
+    provider: eks
+    region: ""
+    nodeSelector:
+      kubernetes.io/os: linux
+    tolerations: []
+    storage:
+      provisioner: ebs.csi.aws.com
+      parameters:
+        type: gp3
+      allowVolumeExpansion: true
+    installable: false

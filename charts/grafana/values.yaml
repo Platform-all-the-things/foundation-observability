@@ -1,0 +1,109 @@
+global:
+  cloud:
+    provider: ""
+    region: ""
+    nodeSelector: {}
+    tolerations: []
+  environment: ""
+  org:
+    profile: foundation
+    owner: platform-foundation
+    repo: foundation-observability
+
+nameOverride: ""
+fullnameOverride: ""
+replicaCount: 1
+
+# Multi-arch (amd64 and arm64), pinned by digest.
+image:
+  repository: docker.io/grafana/grafana
+  tag: "13.1.0"
+  digest: "sha256:121a7a9ece6dc10b969f1f96eed64b4f07dfac0d0b8abc070f7cb83bbde86f63"
+
+containerPort: 3000
+args: []
+env:
+  - name: GF_PATHS_PROVISIONING
+    value: /etc/grafana-provisioning
+  - name: GF_PATHS_PLUGINS
+    value: /var/lib/grafana/plugins
+  - name: GF_ANALYTICS_REPORTING_ENABLED
+    value: "false"
+  - name: GF_ANALYTICS_CHECK_FOR_UPDATES
+    value: "false"
+  - name: GF_NEWS_NEWS_FEED_ENABLED
+    value: "false"
+  - name: GF_USERS_ALLOW_SIGN_UP
+    value: "false"
+
+podSecurityContext:
+  runAsUser: 472
+  fsGroup: 472
+
+serviceAccount:
+  create: true
+  name: ""
+  automountToken: false
+  cloudIdentity: ""
+
+service:
+  type: ClusterIP
+  port: 3000
+  internal: true
+  loadBalancerSourceRanges: []
+
+telemetry:
+  otlpEndpoint: ""
+
+podAnnotations: {}
+
+dataVolumeSizeLimit: 256Mi
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 192Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
+
+probes:
+  readiness:
+    httpGet:
+      path: /api/health
+      port: http
+    periodSeconds: 5
+  liveness:
+    httpGet:
+      path: /api/health
+      port: http
+    periodSeconds: 20
+
+extraVolumes: []
+extraVolumeMounts:
+  - name: provisioning
+    mountPath: /etc/grafana-provisioning
+    readOnly: true
+  - name: dashboards
+    mountPath: /var/lib/grafana-dashboards
+    readOnly: true
+  - name: data
+    mountPath: /var/lib/grafana
+
+test:
+  path: /api/health
+
+# Login. In staging and production the admin password must come from an existing Secret
+# (the chart refuses to render without it). On the local kind cluster, when no Secret is set,
+# anonymous Viewer access is on and the login form is off (Grafana 13 supports only the Viewer
+# role for anonymous users; dashboards are provisioned, so nothing needs editing in the UI).
+auth:
+  adminPasswordSecret:
+    name: ""
+    key: admin-password
+
+# Data sources, by in-namespace service name.
+datasources:
+  prometheus: http://prometheus:9090
+  tempo: http://tempo:3200
+  loki: http://loki:3100

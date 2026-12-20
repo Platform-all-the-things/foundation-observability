@@ -1,0 +1,16 @@
+# Cloud adapter: Google Kubernetes Engine. Install target 2.
+# Assumes a Standard or Autopilot cluster with the Compute Engine persistent disk CSI driver
+# (on by default) and Workload Identity Federation for GKE enabled.
+global:
+  cloud:
+    provider: gke
+    region: ""            # e.g. asia-southeast1; informational, set at install time
+    nodeSelector:
+      kubernetes.io/os: linux
+    tolerations: []
+    storage:
+      provisioner: pd.csi.storage.gke.io
+      parameters:
+        type: pd-balanced
+      allowVolumeExpansion: true
+    installable: true

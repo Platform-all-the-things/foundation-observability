@@ -1,0 +1,16 @@
+apiVersion: v2
+name: grafana
+description: "Grafana with provisioned data sources and the engineering and security dashboards (dashboards as code, generated from dashboards/src)."
+type: application
+version: 0.1.0
+appVersion: "13.1.0"
+home: https://github.com/Platform-all-the-things/foundation-observability
+sources:
+  - https://github.com/Platform-all-the-things/foundation-observability
+dependencies:
+  - name: platform-service
+    version: 0.1.0
+    repository: file://../platform-service
+annotations:
+  org.profile: foundation
+  org.owner: platform-foundation
