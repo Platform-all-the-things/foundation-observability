@@ -1,0 +1,32 @@
+name: redaction
+
+on:
+  pull_request:
+    paths:
+      - charts/otel-collector/**
+      - scripts/redaction-check.sh
+      - .github/workflows/redaction.yml
+  push:
+    branches: [main]
+    paths:
+      - charts/otel-collector/**
+      - scripts/redaction-check.sh
+
+permissions:
+  contents: read
+
+jobs:
+  collector-redaction:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+        with:
+          version: v4.3.3
+      - name: Collector masks personal data in traces and logs
+        run: |
+          python3 -m pip install --user "pyyaml==6.0.3"
+          scripts/redaction-check.sh

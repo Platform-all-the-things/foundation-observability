@@ -45,6 +45,15 @@ data:
             - '{{ include "otel-collector.missing" . }}'
             {{- end }}
       {{- end }}
+      {{- if .Values.redaction.enabled }}
+      redaction/pii:
+        allow_all_keys: true
+        blocked_values:
+          {{- range .Values.redaction.blockedValues }}
+          - {{ . | toJson }}
+          {{- end }}
+        summary: info
+      {{- end }}
       batch:
         timeout: 5s
         send_batch_size: 2048
@@ -77,13 +86,13 @@ data:
       pipelines:
         traces:
           receivers: [otlp]
-          processors: [memory_limiter{{ if .Values.requiredAttributes.enforce }}, filter/required-attributes{{ end }}, batch]
+          processors: [memory_limiter{{ if .Values.requiredAttributes.enforce }}, filter/required-attributes{{ end }}{{ if .Values.redaction.enabled }}, redaction/pii{{ end }}, batch]
           exporters: [otlp/tempo]
         metrics:
           receivers: [otlp]
-          processors: [memory_limiter{{ if .Values.requiredAttributes.enforce }}, filter/required-attributes{{ end }}, batch]
+          processors: [memory_limiter{{ if .Values.requiredAttributes.enforce }}, filter/required-attributes{{ end }}{{ if .Values.redaction.enabled }}, redaction/pii{{ end }}, batch]
           exporters: [prometheusremotewrite]
         logs:
           receivers: [otlp]
-          processors: [memory_limiter{{ if .Values.requiredAttributes.enforce }}, filter/required-attributes{{ end }}, batch]
+          processors: [memory_limiter{{ if .Values.requiredAttributes.enforce }}, filter/required-attributes{{ end }}{{ if .Values.redaction.enabled }}, redaction/pii{{ end }}, batch]
           exporters: [otlphttp/loki]
