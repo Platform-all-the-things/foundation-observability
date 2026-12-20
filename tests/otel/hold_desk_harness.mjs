@@ -2,6 +2,8 @@
 // Mirrors release-hold-desk-backend/src/{telemetry,metrics,service,agent,server}.mjs
 // with an in-process mock ERP and MCP tool layer so the pod is self-contained on kind.
 import http from "node:http";
+import { realpathSync } from "node:fs";
+import { pathToFileURL } from "node:url";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { randomBytes } from "node:crypto";
 
@@ -349,7 +351,7 @@ export function createHarnessServer({ env = process.env } = {}) {
   return { server, telemetry, metrics };
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) {
   const port = Number(process.env.PORT || 8080);
   const { server, telemetry } = createHarnessServer();
   server.listen(port, "0.0.0.0", () => {
