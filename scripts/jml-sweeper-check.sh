@@ -18,14 +18,14 @@ for env in local staging production; do
 done
 
 echo "==> Step 3: Verify dry-run default vs explicit --revoke flag"
-DEFAULT_RENDER="$(helm template jml-default charts/jml-sweeper -f charts/jml-sweeper/values-local.yaml)"
+DEFAULT_RENDER="$(helm template jml-default charts/jml-sweeper -f charts/jml-sweeper/values-local.yaml -s templates/cronjob.yaml)"
 if echo "$DEFAULT_RENDER" | grep -q -- '--revoke'; then
   echo "FAIL: default CronJob unexpectedly includes --revoke"
   exit 1
 fi
 echo "ok   default CronJob runs in dry-run mode (no --revoke)"
 
-REVOKE_RENDER="$(helm template jml-revoke charts/jml-sweeper -f charts/jml-sweeper/values-local.yaml --set sweeper.revoke=true)"
+REVOKE_RENDER="$(helm template jml-revoke charts/jml-sweeper -f charts/jml-sweeper/values-local.yaml -s templates/cronjob.yaml --set sweeper.revoke=true)"
 if ! echo "$REVOKE_RENDER" | grep -q -- '--revoke'; then
   echo "FAIL: explicit sweeper.revoke=true did not render --revoke arg"
   exit 1
