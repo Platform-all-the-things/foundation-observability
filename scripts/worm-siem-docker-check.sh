@@ -4,7 +4,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-MINIO_IMAGE="quay.io/minio/minio:RELEASE.2025-04-22T22-12-26Z"
+# MinIO removed community images from Docker Hub/Quay; pgsty/silo is a drop-in MinIO-compatible S3 Object Lock server.
+MINIO_IMAGE="docker.io/pgsty/silo:RELEASE.2026-11-09T00-00-00Z@sha256:08ce1505b5eacefbad1ca07159b242b9ce045a11c2817e3bc257b25f77bbc02d"
 MINIO_CONTAINER="worm-minio-ci"
 MINIO_PORT="19000"
 SIEM_PORT="15140"
