@@ -1,0 +1,4 @@
+inventory-drift-exporter {{ .Chart.Version }}: polling live inventory every {{ .Values.inventory.pollSeconds }}s.
+  kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "platform-service.fullname" . }} 9102:{{ .Values.service.port }}
+  curl -s http://localhost:9102/metrics
+  curl -s http://localhost:9102/inventory

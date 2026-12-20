@@ -1,0 +1,37 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "platform-service.fullname" . }}-app
+  labels:
+    {{- include "platform-service.labels" . | nindent 4 }}
+data:
+  exporter.py: |
+    {{- .Files.Get "files/exporter.py" | nindent 4 }}
+{{- if not .Values.inventory.existingConfigMap }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "platform-service.fullname" . }}-data
+  labels:
+    {{- include "platform-service.labels" . | nindent 4 }}
+data:
+  expected.json: |
+    {{- .Values.inventory.baseline | toPrettyJson | nindent 4 }}
+  observed.json: |
+    {{- (.Values.inventory.observed | default .Values.inventory.baseline) | toPrettyJson | nindent 4 }}
+{{- end }}
+{{- if not .Values.inventory.existingPromptsConfigMap }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "platform-service.fullname" . }}-prompts
+  labels:
+    {{- include "platform-service.labels" . | nindent 4 }}
+data:
+  {{- range $name, $content := .Values.inventory.prompts }}
+  {{ $name }}: |
+    {{- $content | nindent 4 }}
+  {{- end }}
+{{- end }}
