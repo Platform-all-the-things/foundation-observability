@@ -35,7 +35,7 @@ def banner(d):
 def dropped(fn, rng):
     """Collector filter drops across signals. The metric names contain a dot (spans.filtered), so they
     are quoted; each signal is summed on its own because increase()/rate() drop the name."""
-    parts = [f'(sum({fn}({{"otelcol_processor_filter_{sig}.filtered_total"}}[{rng}])) or vector(0))' for sig in ("spans", "logs", "datapoints")]
+    parts = [f'(sum({fn}({{"otelcol_processor_filter_{sig}.filtered"}}[{rng}])) or vector(0))' for sig in ("spans", "logs", "datapoints")]
     return " + ".join(parts)
 
 
@@ -147,15 +147,15 @@ def platform_health():
     d.table("Targets", ['up'], w=12, h=7, rename={"job": "Job", "instance": "Instance", "Value": "Up"}, sort="Up")
     d.ts("Scrape duration by job", 'max by (job) (scrape_duration_seconds)', "s", w=12, h=7)
     d.row("Collector")
-    d.ts("Accepted per second", [d.q(f'sum(rate(otelcol_receiver_accepted_spans_total[{R}]))', "spans"),
-                                 d.q(f'sum(rate(otelcol_receiver_accepted_log_records_total[{R}]))', "logs"),
-                                 d.q(f'sum(rate(otelcol_receiver_accepted_metric_points_total[{R}]))', "metric points")], "short", w=8, h=7)
-    d.ts("Refused or failed per second", [d.q(f'sum(rate(otelcol_receiver_refused_spans_total[{R}]))', "refused spans"),
-                                          d.q(f'sum(rate(otelcol_exporter_send_failed_spans_total[{R}]))', "export failed spans"),
-                                          d.q(f'sum(rate(otelcol_exporter_send_failed_log_records_total[{R}]))', "export failed logs")], "short", w=8, h=7,
+    d.ts("Accepted per second", [d.q(f'sum(rate(otelcol_receiver_accepted_spans[{R}]))', "spans"),
+                                 d.q(f'sum(rate(otelcol_receiver_accepted_log_records[{R}]))', "logs"),
+                                 d.q(f'sum(rate(otelcol_receiver_accepted_metric_points[{R}]))', "metric points")], "short", w=8, h=7)
+    d.ts("Refused or failed per second", [d.q(f'sum(rate(otelcol_receiver_refused_spans[{R}]))', "refused spans"),
+                                          d.q(f'sum(rate(otelcol_exporter_send_failed_spans[{R}]))', "export failed spans"),
+                                          d.q(f'sum(rate(otelcol_exporter_send_failed_log_records[{R}]))', "export failed logs")], "short", w=8, h=7,
          thresholds=steps(("green", None), ("red", 0.01)))
     d.ts("Dropped for missing org attributes per second",
-         [d.q(f'sum(rate({{"otelcol_processor_filter_{sig}.filtered_total"}}[{R}]))', sig) for sig in ("spans", "logs", "datapoints")], "short", w=8, h=7,
+         [d.q(f'sum(rate({{"otelcol_processor_filter_{sig}.filtered"}}[{R}]))', sig) for sig in ("spans", "logs", "datapoints")], "short", w=8, h=7,
          desc="Producers that need onboarding: they send telemetry without service.name, service.version, deployment.environment.name, org.profile, org.owner or org.repo.")
     d.row("Backends")
     d.ts("Tempo spans received / discarded per second", [d.q(f'sum(rate(tempo_distributor_spans_received_total[{R}]))', "received"),

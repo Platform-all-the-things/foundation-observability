@@ -8,7 +8,7 @@ that do not exist yet.
 
 OTLP resource attributes: `service.name`, `service.version`, `deployment.environment.name`,
 `org.profile`, `org.owner`, `org.repo` (plan 2.2). The collector drops spans, logs and metric points
-that lack one and counts the drops (`otelcol_processor_filter_*_filtered_total`, shown on
+that lack one and counts the drops (`otelcol_processor_filter_*.filtered`; collector self-metric names are version specific, 0.167 has no `_total` suffix; shown on
 *Telemetry platform health*, alert `TelemetryContractViolations`). Charts built on `platform-service` get
 these through `OTEL_RESOURCE_ATTRIBUTES`. Scraped pods get the same labels from their pod labels
 (`org.profile`, `org.owner`, `org.repo`).

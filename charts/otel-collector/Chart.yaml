@@ -3,7 +3,7 @@ name: otel-collector
 description: "OpenTelemetry Collector gateway: receives OTLP from every platform service, drops telemetry that lacks the required org attributes, and fans out to Prometheus (metrics), Tempo (traces) and Loki (logs)."
 type: application
 version: 0.1.0
-appVersion: "0.142.0"
+appVersion: "0.167.0"
 home: https://github.com/Platform-all-the-things/foundation-observability
 sources:
   - https://github.com/Platform-all-the-things/foundation-observability
