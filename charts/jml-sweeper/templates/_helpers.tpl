@@ -15,6 +15,9 @@ app.kubernetes.io/name: {{ include "jml-sweeper.name" . }}
 app.kubernetes.io/instance: {{ .Release.Name }}
 app.kubernetes.io/version: {{ .Chart.AppVersion | quote }}
 app.kubernetes.io/managed-by: {{ .Release.Service }}
+org.profile: {{ .Values.global.org.profile | quote }}
+org.owner: {{ .Values.global.org.owner | quote }}
+org.repo: {{ .Values.global.org.repo | quote }}
 {{- end -}}
 
 {{- define "jml-sweeper.serviceAccountName" -}}
