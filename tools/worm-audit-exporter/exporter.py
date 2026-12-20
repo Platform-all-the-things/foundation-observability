@@ -93,6 +93,50 @@ def format_syslog_rfc5424(record: dict, hostname: str = "hold-desk-audit") -> st
     return f"<134>1 {ts} {hostname} worm-exporter - {corr} {sd} {msg}\n"
 
 
+# --- Backend audit chain anchor (row 52b) ------------------------------------------------------------------------
+# The backend hash-chains its own audit entries (release-hold-desk-backend src/auditchain.mjs). Anchoring writes the chain's head
+# hash into this WORM store, so rewriting or truncating the backend's history later can be proven against an unalterable copy.
+BACKEND_GENESIS = "0" * 64
+
+
+def _js_canonical(v) -> str:
+    """The backend's canonical form: sorted keys, no whitespace, JSON.stringify scalars (non-ASCII kept as is)."""
+    if isinstance(v, list):
+        return "[" + ",".join(_js_canonical(x) for x in v) + "]"
+    if isinstance(v, dict):
+        return "{" + ",".join(json.dumps(k, ensure_ascii=False) + ":" + _js_canonical(v[k]) for k in sorted(v)) + "}"
+    return json.dumps(v, ensure_ascii=False, separators=(",", ":"))
+
+
+def verify_backend_chain(entries: list[dict], anchor: str | None = None) -> dict:
+    """Same rules as the backend's verifyChain. Raises ValueError naming the first broken entry."""
+    prev = BACKEND_GENESIS
+    for i, entry in enumerate(entries):
+        body = {k: v for k, v in entry.items() if k != "hash"}
+        if body.get("seq") != i:
+            raise ValueError(f"entry {i}: sequence is {body.get('seq')}, expected {i} (removed, inserted or reordered)")
+        if body.get("prev") != prev:
+            raise ValueError(f"entry {i}: previous hash does not match the entry before it")
+        want = hashlib.sha256(prev.encode() + b"\n" + _js_canonical(body).encode("utf-8")).hexdigest()
+        if want != entry.get("hash"):
+            raise ValueError(f"entry {i}: content does not match its hash (edited)")
+        prev = want
+    if anchor is not None and not any(e.get("hash") == anchor for e in entries):
+        raise ValueError("the anchored head hash is not part of this chain (history rewritten or truncated)")
+    return {"ok": True, "length": len(entries), "head": prev}
+
+
+def build_anchor_record(head: str, length: int, previous_anchor_hash: str = GENESIS_HASH, seq: int = 1, at: str | None = None) -> dict:
+    if not (isinstance(head, str) and len(head) == 64 and all(c in "0123456789abcdef" for c in head)):
+        raise ValueError("head must be a sha256 hex digest")
+    if length < 1:
+        raise ValueError("cannot anchor an empty chain")
+    return build_chained_record(
+        seq=seq, prev_hash=previous_anchor_hash, correlation_id=f"backend-audit-anchor-{length}",
+        event="backend_audit_anchor", actor="hold-desk-backend", payload_sha256=head, at=at,
+    )
+
+
 def send_syslog_tcp(host: str, port: int, message: str, timeout: float = 5.0) -> None:
     with socket.create_connection((host, port), timeout=timeout) as sock:
         sock.sendall(message.encode("utf-8"))
@@ -291,6 +335,25 @@ def main(argv: list[str] | None = None) -> int:
     p_exp.add_argument("--retain-days", type=int, default=1)
     p_exp.add_argument("--state-out", type=Path, required=True)
 
+    p_anc = sub.add_parser("anchor", help="Write the backend audit chain head into the WORM store (and the SIEM)")
+    p_anc.add_argument("--endpoint", required=True)
+    p_anc.add_argument("--bucket", default="hold-desk-audit")
+    p_anc.add_argument("--access-key", required=True)
+    p_anc.add_argument("--secret-key", required=True)
+    p_anc.add_argument("--siem-host", default="127.0.0.1")
+    p_anc.add_argument("--siem-port", type=int, required=True)
+    p_anc.add_argument("--retain-days", type=int, default=1)
+    p_anc.add_argument("--chain", type=Path, required=True, help="JSON file with the backend's audit entries (GET /api/audit)")
+    p_anc.add_argument("--state-out", type=Path, required=True)
+
+    p_chk = sub.add_parser("check-anchor", help="Prove the backend's audit entries still contain the anchored head")
+    p_chk.add_argument("--endpoint", required=True)
+    p_chk.add_argument("--bucket", default="hold-desk-audit")
+    p_chk.add_argument("--access-key", required=True)
+    p_chk.add_argument("--secret-key", required=True)
+    p_chk.add_argument("--chain", type=Path, required=True)
+    p_chk.add_argument("--state", type=Path, required=True)
+
     p_ver = sub.add_parser("verify-file", help="Verify hash chain from a JSON array file")
     p_ver.add_argument("--file", type=Path, required=True)
 
@@ -304,6 +367,25 @@ def main(argv: list[str] | None = None) -> int:
 
     args = parser.parse_args(argv)
     try:
+        if args.cmd == "anchor":
+            entries = json.loads(args.chain.read_text(encoding="utf-8"))
+            result = verify_backend_chain(entries)  # never anchor a chain that does not verify
+            client = S3WormClient(args.endpoint, args.access_key, args.secret_key)
+            client.create_worm_bucket(args.bucket)
+            rec = build_anchor_record(result["head"], result["length"])
+            key = f"anchors/{result['length']:06d}.json"
+            version_id = client.put_worm_object(args.bucket, key, canonical_json(rec), retain_days=args.retain_days)
+            send_syslog_tcp(args.siem_host, args.siem_port, format_syslog_rfc5424(rec))
+            args.state_out.write_text(json.dumps({"key": key, "version_id": version_id, "record": rec}, indent=2) + "\n", encoding="utf-8")
+            print(json.dumps({"status": "anchored", "length": result["length"], "head": result["head"]}))
+            return 0
+        if args.cmd == "check-anchor":
+            state = json.loads(args.state.read_text(encoding="utf-8"))
+            client = S3WormClient(args.endpoint, args.access_key, args.secret_key)
+            stored = json.loads(client.get_object(args.bucket, state["key"], state["version_id"]).decode("utf-8"))
+            result = verify_backend_chain(json.loads(args.chain.read_text(encoding="utf-8")), anchor=stored["payload_sha256"])
+            print(json.dumps({"status": "anchor_holds", **result}))
+            return 0
         if args.cmd == "export-sample":
             client = S3WormClient(args.endpoint, args.access_key, args.secret_key)
             sample = [

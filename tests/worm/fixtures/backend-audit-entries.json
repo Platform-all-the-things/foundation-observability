@@ -1,0 +1,86 @@
+[
+ {
+  "at": "2026-12-20T10:00:00Z",
+  "event": "recommended",
+  "correlationId": "corr-0",
+  "by": "hold-desk-credit",
+  "note": "café ✓ 1.5",
+  "n": 0,
+  "nested": {
+   "b": 1,
+   "a": [
+    1,
+    2,
+    {
+     "z": null
+    }
+   ]
+  },
+  "seq": 0,
+  "prev": "0000000000000000000000000000000000000000000000000000000000000000",
+  "hash": "0bb3a17d49955b6db70ce388c8797c5b1813998ba259ac130cf3e234785afe60"
+ },
+ {
+  "at": "2026-12-20T10:00:01Z",
+  "event": "decided",
+  "correlationId": "corr-1",
+  "by": "approver-demo",
+  "note": "café ✓ 1.5",
+  "n": 1,
+  "nested": {
+   "b": 1,
+   "a": [
+    1,
+    2,
+    {
+     "z": null
+    }
+   ]
+  },
+  "seq": 1,
+  "prev": "0bb3a17d49955b6db70ce388c8797c5b1813998ba259ac130cf3e234785afe60",
+  "hash": "47ac8bc3f168282ac2a7ce1d736a6290815e17246407b0f5205eb75c7d3376e1"
+ },
+ {
+  "at": "2026-12-20T10:00:02Z",
+  "event": "kill_switch",
+  "correlationId": "corr-2",
+  "by": "sec-oncall",
+  "note": "café ✓ 1.5",
+  "n": 2,
+  "nested": {
+   "b": 1,
+   "a": [
+    1,
+    2,
+    {
+     "z": null
+    }
+   ]
+  },
+  "seq": 2,
+  "prev": "47ac8bc3f168282ac2a7ce1d736a6290815e17246407b0f5205eb75c7d3376e1",
+  "hash": "d46df31c9625cd6e527eabb4b249bb779ba7b94aa7261418f0ee956bb6512e54"
+ },
+ {
+  "at": "2026-12-20T10:00:03Z",
+  "event": "released",
+  "correlationId": "corr-3",
+  "by": "hold-desk-backend",
+  "note": "café ✓ 1.5",
+  "n": 3,
+  "nested": {
+   "b": 1,
+   "a": [
+    1,
+    2,
+    {
+     "z": null
+    }
+   ]
+  },
+  "seq": 3,
+  "prev": "d46df31c9625cd6e527eabb4b249bb779ba7b94aa7261418f0ee956bb6512e54",
+  "hash": "1ffa66d07b1b2928c045757ec9286d87204ceb16ea5ef1eb284442a1b5b04c25"
+ }
+]
