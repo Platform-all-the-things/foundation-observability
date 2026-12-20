@@ -61,6 +61,8 @@ jobs:
         run: python3 -m pip install --user pyyaml==6.0.3
       - run: scripts/config-check.sh
       - run: scripts/rules-check.sh
+      - name: Exporter unit tests
+        run: python3 -I -m unittest discover -s tests/exporter
 
   e2e:
     # The pinned images with the rendered configuration, synthetic telemetry through the
@@ -109,13 +111,13 @@ jobs:
           set -euo pipefail
           kubectl create namespace foundation-observability
           kubectl label namespace foundation-observability pod-security.kubernetes.io/enforce=restricted
-          for c in loki tempo prometheus otel-collector grafana; do
+          for c in loki tempo prometheus otel-collector grafana delivery-exporter; do
             helm dependency build "charts/$c"
             helm upgrade --install "$c" "charts/$c" -n foundation-observability \
               -f adapters/local/values.yaml -f "charts/$c/values-local.yaml"
           done
           kubectl -n foundation-observability rollout status deploy --timeout=5m
-          for c in loki tempo prometheus otel-collector grafana; do
+          for c in loki tempo prometheus otel-collector grafana delivery-exporter; do
             helm test "$c" -n foundation-observability --timeout 2m
           done
       - name: Diagnostics

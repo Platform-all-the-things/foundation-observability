@@ -1,0 +1,2 @@
+delivery-exporter {{ .Chart.Version }}: polling {{ .Values.github.org }} every {{ .Values.github.pollSeconds }}s{{ if not .Values.github.tokenSecret.name }} WITHOUT a token (60 API calls an hour){{ end }}.
+  kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "platform-service.fullname" . }} 9101:{{ .Values.service.port }}

@@ -51,7 +51,7 @@ up() {
   start tempo 10001:10001 /var/tempo -v "$WORK/tempo/cm/tempo-config:/etc/tempo:ro" --
   start prometheus 65534:65534 /prometheus -v "$WORK/prometheus/cm/prometheus-config:/etc/prometheus:ro" -p "$PROM_PORT:9090" -- \
     --set kubernetesDiscovery.enabled=false --set-json 'platformApps=[]' \
-    --set-json 'extraScrapeConfigs=[{"job_name":"litellm","static_configs":[{"targets":["synthetic:9100"]}]},{"job_name":"agentgateway","static_configs":[{"targets":["synthetic:9100"]}]},{"job_name":"holddesk","static_configs":[{"targets":["synthetic:9100"]}]}]'
+    --set-json 'extraScrapeConfigs=[{"job_name":"litellm","static_configs":[{"targets":["synthetic:9100"]}]},{"job_name":"agentgateway","static_configs":[{"targets":["synthetic:9100"]}]},{"job_name":"holddesk","static_configs":[{"targets":["synthetic:9100"]}]},{"job_name":"delivery-exporter","static_configs":[{"targets":["synthetic:9100"]}]}]'
   start otel-collector 10001:10001 /var/otel -v "$WORK/otel-collector/cm/otel-collector-config:/etc/otelcol:ro" -p 4318:4318 --
   # Grafana wants provisioning in subdirectories; the chart maps the keys with volume items.
   render grafana > "$WORK/grafana-manifest.yaml"

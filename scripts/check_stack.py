@@ -12,7 +12,7 @@ import urllib.parse
 import urllib.request
 
 # Series from producers that do not exist yet (docs/telemetry-contract.md) or need a failure to appear.
-EXPECTED_EMPTY = ("ALERTS", "slo:", "otelcol_processor_filter_datapoints", "otelcol_processor_filter_logs", "datapoints.filtered", "otelcol_receiver_accepted_metric_points",
+EXPECTED_EMPTY = ("ALERTS", "slo:", "delivery_deployments_total{environment=\"production\",state=\"failure\"", "otelcol_processor_filter_datapoints", "otelcol_processor_filter_logs", "datapoints.filtered", "otelcol_receiver_accepted_metric_points",
                   "prometheus_target_scrapes_exceeded", "prometheus_remote_storage_samples_failed",
                   "otelcol_exporter_send_failed", "otelcol_receiver_refused", "tempo_discarded_spans_total",
                   "loki_discarded_samples_total", "holddesk_unapproved_release_attempts_total",

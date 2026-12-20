@@ -63,6 +63,16 @@ endpoint needs an API key: set `platformApps[].bearerTokenSecret` on the Prometh
 | `holddesk_approval_wait_seconds` (histogram) | Time from recommendation to decision |
 | `holddesk_unapproved_release_attempts_total` | Release calls without an approval. Must stay 0 |
 
+## Metrics: delivery exporter (charts/delivery-exporter)
+
+`delivery_pr_open_to_merge_seconds`, `delivery_merge_to_production_seconds`, `delivery_recovery_seconds`
+(histograms by `repo`), `delivery_deployments_total{repo,environment,state}` (state `success` or `failure`;
+a deployment counts once it has a final status), `control_merged_prs_total`, `control_unreviewed_merges_total`
+(merged with no approving review), `control_repos{managed}` (name follows `<profile>-<subject>`),
+`delivery_exporter_last_success_timestamp_seconds`. Lead time to production uses the deployed commit's
+committer date, which for squash merges is the merge time. Not collected: lines of code, velocity,
+anything per person.
+
 ## Sources
 
 agentgateway [Prometheus metrics](https://agentgateway.dev/docs/standalone/latest/documentation/observability/metrics/prometheus/),

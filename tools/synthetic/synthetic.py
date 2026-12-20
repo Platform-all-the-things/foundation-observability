@@ -121,6 +121,9 @@ class State:
                 lines.append(f'litellm_remaining_team_budget_metric{{team="{team}",team_alias="{team}",synthetic="true"}} {v}')
             for key, v in (("hold-desk-credit", 18.0), ("hold-desk-pricing", 0.0)):
                 lines.append(f'litellm_remaining_api_key_budget_metric{{hashed_api_key="h-{key}",api_key_alias="{key}",synthetic="true"}} {v}')
+            lines.append('control_repos{managed="true",synthetic="true"} 5')
+            lines.append('control_repos{managed="false",synthetic="true"} 2')
+            lines.append(f'delivery_exporter_last_success_timestamp_seconds{{synthetic="true"}} {int(time.time())}')
             for m in MODELS:
                 lines.append(f'litellm_deployment_state{{litellm_model_name="{m}",model_id="{m}",api_base="https://api.example.invalid",api_provider="anthropic",synthetic="true"}} 0')
         return "\n".join(lines) + "\n"
@@ -224,6 +227,28 @@ def one_agent_run(base, rng):
         STATE.observe("holddesk_approval_wait_seconds", {"synthetic": "true"}, rng.uniform(20, 1800), [30, 60, 300, 900, 1800, 3600])
 
 
+DB = [60, 300, 900, 3600, 4 * 3600, 86400, 3 * 86400, 7 * 86400, 14 * 86400]
+REPOS = ["release-hold-desk-backend", "release-hold-desk-mcp", "release-erp-mock", "foundation-cluster", "foundation-observability"]
+
+
+def delivery_tick(rng):
+    """Series the delivery exporter (charts/delivery-exporter) emits, with generated values."""
+    repo = rng.choice(REPOS)
+    syn = {"synthetic": "true"}
+    STATE.inc("control_merged_prs_total", {"repo": repo, **syn})
+    if rng.random() < 0.04:
+        STATE.inc("control_unreviewed_merges_total", {"repo": repo, **syn})
+    STATE.observe("delivery_pr_open_to_merge_seconds", {"repo": repo, **syn}, rng.expovariate(1 / 5400), DB)
+    for env in ("staging", "production"):
+        if rng.random() < 0.7:
+            state = "failure" if rng.random() < (0.08 if env == "production" else 0.05) else "success"
+            STATE.inc("delivery_deployments_total", {"repo": repo, "environment": env, "state": state, **syn})
+            if env == "production" and state == "success":
+                STATE.observe("delivery_merge_to_production_seconds", {"repo": repo, **syn}, rng.expovariate(1 / 7200), DB)
+            if env == "production" and state == "failure":
+                STATE.observe("delivery_recovery_seconds", {"repo": repo, **syn}, rng.expovariate(1 / 3000), DB)
+
+
 def rogue_push(base):
     """A producer without the required org attributes: the collector must drop this."""
     now = time.time()
@@ -249,6 +274,8 @@ def main():
         n += 1
         if n % 10 == 0:
             rogue_push(a.collector)
+        if n % 4 == 0:
+            delivery_tick(rng)
         time.sleep(1.0 / a.rate)
 
 

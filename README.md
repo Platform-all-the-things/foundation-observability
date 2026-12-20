@@ -17,22 +17,22 @@ no managed monitoring service.
 | `charts/tempo` | Tempo 3 in single-binary mode. Generates span metrics (tool, identity and agent dimensions) and the service graph into Prometheus. |
 | `charts/loki` | Loki in single-binary mode with OTLP log ingestion. |
 | `charts/grafana` | Grafana with provisioned data sources (metrics to traces to logs links) and the dashboards in `charts/grafana/dashboards/`. |
+| `charts/delivery-exporter` | Delivery (DORA) and control-health metrics from the GitHub API: PR lead time, deployments, change failure, recovery, repositories outside the naming grammar, merges without an approving review. Pull model, one read-only token, runs the script in `files/exporter.py` on a pinned Python image. |
 | `charts/platform-service` | Vendored copy of the org's library chart from `foundation-cluster` (v0.1.0). Replace with a published dependency once the chart is on GHCR. |
 | `dashboards/src` | Dashboards as code: a small Python builder. `python3 -I dashboards/src/build.py` regenerates the JSON; CI fails when the committed JSON is stale. |
 | `slo/specs`, `slo/windows` | SLOs as Sloth specs (7-day period, multi-window burn-rate alerts). `scripts/build-slos.sh` compiles them to `charts/prometheus/rules/slo-*.yaml`; CI fails when those are stale. |
 | `tools/synthetic` | Generated telemetry (agent runs, gateway allows and denies with SPIFFE identities, LiteLLM and Hold Desk series). Labelled `synthetic`, and the dashboards show a SYNTHETIC LOAD banner while it flows. |
-| `tests/rules` | `promtool` unit tests for the alert rules. |
+| `tests/rules`, `tests/exporter` | `promtool` unit tests for the alert rules; unit tests for the exporter (`python3 -I -m unittest discover -s tests/exporter`). |
 | `docs/telemetry-contract.md` | What every producer must emit for the dashboards to light up. |
 | `adapters/{local,gke,aks,eks}` | Cloud adapter values, copied from `foundation-cluster`. |
 
 ## Dashboards
 
-Engineering: **Service health (RED)**, **LLM usage and cost (LiteLLM)**, **Agent runs**, **Service level objectives**, **Telemetry platform health**.
-Security: **Tool grants (agentgateway)**, **Agent identity (SPIFFE)**, **Approvals and policy violations**.
+Engineering: **Service health (RED)**, **LLM usage and cost (LiteLLM)**, **Agent runs**, **Delivery health (DORA)**, **Service level objectives**, **Telemetry platform health**.
+Security: **Tool grants (agentgateway)**, **Agent identity (SPIFFE)**, **Approvals and policy violations**, **Control health**.
 
 Each one answers a question in its description; see `docs/telemetry-contract.md` for the series behind it.
-Delivery metrics (DORA, control health) need the GitHub exporter named in the plan and are not part of this
-first cut.
+Rework rate and the bypass-event count from the plan are not covered yet: rework needs a definition, and the audit log that records bypasses is an Enterprise API.
 
 ## Install
 
