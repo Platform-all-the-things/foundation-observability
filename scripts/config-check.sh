@@ -25,11 +25,13 @@ run() { # label cmd...
   local label="$1"; shift
   if "$@" >"$WORK/out.txt" 2>&1; then echo "ok   $label"; else cat "$WORK/out.txt"; echo "FAIL $label"; fail=1; fi
 }
-for c in prometheus otel-collector tempo loki; do render "$c"; done
+for c in prometheus alertmanager otel-collector tempo loki; do render "$c"; done
 
 P="$(img prometheus)"
 run "promtool check config + rules" docker run --rm --entrypoint sh -v "$WORK/prometheus/prometheus-config:/etc/prometheus:ro" "$P" \
   -c 'promtool check config /etc/prometheus/prometheus.yml'
+run "amtool check-config" docker run --rm --entrypoint amtool -v "$WORK/alertmanager/alertmanager-config:/etc/alertmanager:ro" "$(img alertmanager)" \
+  check-config /etc/alertmanager/alertmanager.yml
 run "otelcol validate" docker run --rm -v "$WORK/otel-collector/otel-collector-config:/etc/otelcol:ro" "$(img otel-collector)" \
   validate --config=/etc/otelcol/config.yaml
 run "tempo config verify" docker run --rm -v "$WORK/tempo/tempo-config:/etc/tempo:ro" "$(img tempo)" \

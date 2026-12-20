@@ -192,6 +192,7 @@ groups:
       severity: critical
       sloth_severity: page
     annotations:
+      runbook_url: https://github.com/Platform-all-the-things/foundation-observability/blob/main/docs/runbooks/security.md#agentgatewayavailability
       summary: The agent gateway is returning server errors faster than the 99.5%
         objective allows
       title: (page) {{$labels.sloth_service}} {{$labels.sloth_slo}} SLO error budget
@@ -214,6 +215,7 @@ groups:
       severity: warning
       sloth_severity: ticket
     annotations:
+      runbook_url: https://github.com/Platform-all-the-things/foundation-observability/blob/main/docs/runbooks/security.md#agentgatewayavailability
       summary: The agent gateway is returning server errors faster than the 99.5%
         objective allows
       title: (ticket) {{$labels.sloth_service}} {{$labels.sloth_slo}} SLO error budget

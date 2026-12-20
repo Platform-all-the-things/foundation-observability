@@ -1,0 +1,2 @@
+alertmanager {{ .Chart.Version }} on {{ .Values.global.cloud.provider }} ({{ .Values.global.environment }}).
+API: {{ include "platform-service.fullname" . }}.{{ .Release.Namespace }}:{{ .Values.service.port }}.

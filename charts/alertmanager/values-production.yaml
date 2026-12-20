@@ -1,0 +1,7 @@
+global:
+  environment: production
+
+routing:
+  groupWait: 15s
+  groupInterval: 3m
+  repeatInterval: 2h

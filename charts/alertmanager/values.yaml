@@ -1,0 +1,98 @@
+global:
+  cloud:
+    provider: ""
+    region: ""
+    nodeSelector: {}
+    tolerations: []
+  environment: ""
+  org:
+    profile: foundation
+    owner: platform-foundation
+    repo: foundation-observability
+
+nameOverride: ""
+fullnameOverride: ""
+replicaCount: 1
+
+# Multi-arch (amd64 and arm64), pinned by digest.
+image:
+  repository: docker.io/prom/alertmanager
+  tag: "v0.28.1"
+  digest: "sha256:27c475db5fb156cab31d5c18a4251ac7ed567746a2483ff264516437a39b15ba"
+
+containerPort: 9093
+args: []
+env: []
+
+podSecurityContext:
+  runAsUser: 65534
+  fsGroup: 65534
+
+serviceAccount:
+  create: true
+  name: ""
+  automountToken: false
+  cloudIdentity: ""
+
+service:
+  type: ClusterIP
+  port: 9093
+  internal: true
+  loadBalancerSourceRanges: []
+
+telemetry:
+  otlpEndpoint: ""
+
+podAnnotations: {}
+
+dataVolumeSizeLimit: 256Mi
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    cpu: 250m
+    memory: 256Mi
+
+probes:
+  readiness:
+    httpGet:
+      path: /-/ready
+      port: http
+    periodSeconds: 5
+  liveness:
+    httpGet:
+      path: /-/healthy
+      port: http
+    periodSeconds: 20
+
+extraVolumes: []
+extraVolumeMounts:
+  - name: config
+    mountPath: /etc/alertmanager
+    readOnly: true
+  - name: data
+    mountPath: /alertmanager
+
+test:
+  path: /-/ready
+
+# Alert routing and webhook sink endpoints (fictional in-cluster sink defaults; override per environment).
+routing:
+  resolveTimeout: 5m
+  groupWait: 30s
+  groupInterval: 5m
+  repeatInterval: 4h
+  receivers:
+    platformDefaultUrl: "http://alert-sink.foundation-observability.svc.cluster.local:8080/alerts/default"
+    securityPageUrl: "http://alert-sink.foundation-observability.svc.cluster.local:8080/alerts/security-page"
+    securityTicketUrl: "http://alert-sink.foundation-observability.svc.cluster.local:8080/alerts/security-ticket"
+    platformPageUrl: "http://alert-sink.foundation-observability.svc.cluster.local:8080/alerts/platform-page"
+    platformTicketUrl: "http://alert-sink.foundation-observability.svc.cluster.local:8080/alerts/platform-ticket"
+
+# helm test image: alertmanager image has no shell tools, so the test uses busybox (multi-arch, pinned).
+testImage:
+  repository: docker.io/library/busybox
+  tag: "1.37.0"
+  digest: "sha256:5b0da975d434fb4475a57a353c505122dffbe8b066b7414a3a4391e20bc41028"
