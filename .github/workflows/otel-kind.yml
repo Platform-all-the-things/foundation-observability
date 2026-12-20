@@ -1,0 +1,40 @@
+name: otel-kind
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  otel-kind-verification:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6.3.0
+        with:
+          node-version: "22"
+      - name: Run OTel verifier and harness unit tests
+        run: |
+          python3 -I -m unittest discover -s tests/otel
+          node --test tests/otel/test_harness.mjs
+      - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+        with:
+          version: v4.3.3
+      - uses: helm/kind-action@ea822c7bf1874f08e5a491df991c228edffc3376 # v1.15.2
+        with:
+          cluster_name: otel-verify-ci
+      - name: Verify OTel spans and holddesk_* metrics on kind
+        run: ./scripts/otel-kind-check.sh
+      - name: Diagnostics on failure
+        if: failure()
+        run: |
+          kubectl get pods,svc,events -n foundation-observability || true
+          kubectl -n foundation-observability logs -l app.kubernetes.io/name=otel-collector --tail=60 || true
+          kubectl -n foundation-observability logs -l app.kubernetes.io/name=tempo --tail=60 || true
+          kubectl -n foundation-observability logs -l app.kubernetes.io/name=prometheus --tail=60 || true
+          kubectl -n foundation-observability logs -l app.kubernetes.io/name=hold-desk-backend --tail=60 || true
