@@ -99,4 +99,31 @@ else
   echo "ok   negative: tampered audit chain refused loudly"
 fi
 
+echo "==> Step 7: Anchor the backend's audit chain head in the WORM store, then prove history changes against it"
+CHAIN="tests/worm/fixtures/backend-audit-entries.json"
+EXP=(--endpoint "http://127.0.0.1:${MINIO_PORT}" --bucket hold-desk-audit --access-key "$MINIO_USER" --secret-key "$MINIO_PASS")
+python3 -I tools/worm-audit-exporter/exporter.py anchor "${EXP[@]}" --siem-host 127.0.0.1 --siem-port "$SIEM_PORT" --retain-days 1 --chain "$CHAIN" --state-out "$WORK_DIR/anchor.json"
+python3 -I tools/worm-audit-exporter/exporter.py check-anchor "${EXP[@]}" --chain "$CHAIN" --state "$WORK_DIR/anchor.json"
+echo "ok   the backend chain verifies and contains the anchored head read back from the WORM store"
+sleep 1
+grep -q "backend_audit_anchor" "$WORK_DIR/siem.log" || { echo "FAIL: the anchor never reached the SIEM sink" >&2; exit 1; }
+echo "ok   the anchor was forwarded to the SIEM"
+python3 -I - "$CHAIN" "$WORK_DIR/truncated.json" "$WORK_DIR/edited.json" <<'PY'
+import json, sys
+e = json.load(open(sys.argv[1], encoding="utf-8"))
+json.dump(e[:3], open(sys.argv[2], "w", encoding="utf-8"))
+e[1]["by"] = "mallory"
+json.dump(e, open(sys.argv[3], "w", encoding="utf-8"))
+PY
+for bad in truncated edited; do
+  if python3 -I tools/worm-audit-exporter/exporter.py check-anchor "${EXP[@]}" --chain "$WORK_DIR/$bad.json" --state "$WORK_DIR/anchor.json" >/dev/null 2>&1; then
+    echo "FAIL: a $bad backend chain was accepted against the anchor" >&2; exit 1
+  fi
+done
+echo "ok   negative: a truncated or edited backend chain is refused against the anchor"
+if python3 -I tools/worm-audit-exporter/exporter.py anchor "${EXP[@]}" --siem-host 127.0.0.1 --siem-port "$SIEM_PORT" --chain "$WORK_DIR/edited.json" --state-out "$WORK_DIR/x.json" >/dev/null 2>&1; then
+  echo "FAIL: a chain that does not verify was anchored" >&2; exit 1
+fi
+echo "ok   negative: a chain that does not verify is never anchored"
+
 echo "worm-siem-docker-check: ok"
