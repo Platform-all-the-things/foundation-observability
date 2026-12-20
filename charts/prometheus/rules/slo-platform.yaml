@@ -192,6 +192,7 @@ groups:
       severity: critical
       sloth_severity: page
     annotations:
+      runbook_url: https://github.com/Platform-all-the-things/foundation-observability/blob/main/docs/runbooks/llm.md#modelgatewayavailability
       summary: Model requests are failing faster than the 99% objective allows
       title: (page) {{$labels.sloth_service}} {{$labels.sloth_slo}} SLO error budget
         burn rate is too fast.
@@ -213,6 +214,7 @@ groups:
       severity: warning
       sloth_severity: ticket
     annotations:
+      runbook_url: https://github.com/Platform-all-the-things/foundation-observability/blob/main/docs/runbooks/llm.md#modelgatewayavailability
       summary: Model requests are failing faster than the 99% objective allows
       title: (ticket) {{$labels.sloth_service}} {{$labels.sloth_slo}} SLO error budget
         burn rate is too fast.

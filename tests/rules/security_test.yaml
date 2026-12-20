@@ -22,6 +22,7 @@ tests:
             exp_annotations:
               summary: "More than 25% of agent tool calls are denied by the gateway"
               description: "A new agent, a missing ToolGrant or an agent probing for tools it was not given. Open Security / Tool grants."
+              runbook_url: "https://github.com/Platform-all-the-things/foundation-observability/blob/main/docs/runbooks/security.md#gatewaydenyspike"
       - eval_time: 8m
         alertname: ToolCallWithoutIdentity
         exp_alerts:
@@ -29,6 +30,7 @@ tests:
             exp_annotations:
               summary: "The gateway served a tool call that carried no verified identity (not rejected)"
               description: "Every agent has a SPIFFE identity. A call without one bypassed identity checks. Open Security / Agent identity."
+              runbook_url: "https://github.com/Platform-all-the-things/foundation-observability/blob/main/docs/runbooks/security.md#toolcallwithoutidentity"
   - interval: 1m
     input_series:
       - series: 'up{job="agentgateway",instance="gw:15020"}'
@@ -42,6 +44,7 @@ tests:
           - exp_labels: {severity: critical, category: security}
             exp_annotations:
               summary: "No agentgateway instance is up: agents cannot reach their tools"
+              runbook_url: "https://github.com/Platform-all-the-things/foundation-observability/blob/main/docs/runbooks/security.md#gatewaydown"
       - eval_time: 25m
         alertname: ScrapeTargetDown
         exp_alerts:
@@ -49,3 +52,4 @@ tests:
             exp_annotations:
               summary: "Scrape target agentgateway (gw:15020) is down"
               description: "Prometheus cannot scrape it, so its dashboards go blank."
+              runbook_url: "https://github.com/Platform-all-the-things/foundation-observability/blob/main/docs/runbooks/platform.md#scrapetargetdown"

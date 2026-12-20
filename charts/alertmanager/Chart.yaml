@@ -1,0 +1,16 @@
+apiVersion: v2
+name: alertmanager
+description: "Prometheus Alertmanager with category and severity routing, inhibition rules, and runbook links."
+type: application
+version: 0.1.0
+appVersion: "0.28.1"
+home: https://github.com/Platform-all-the-things/foundation-observability
+sources:
+  - https://github.com/Platform-all-the-things/foundation-observability
+dependencies:
+  - name: platform-service
+    version: 0.1.0
+    repository: file://../platform-service
+annotations:
+  org.profile: foundation
+  org.owner: platform-foundation

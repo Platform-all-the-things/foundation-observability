@@ -89,6 +89,7 @@ targets:
   tempo: tempo:3200
   loki: loki:3100
   grafana: grafana:3000
+  alertmanager: alertmanager:9093
 
 # Pods that opt in with the annotations prometheus.io/scrape: "true", prometheus.io/port and
 # prometheus.io/path are scraped in every namespace (empty list), or only in the listed ones.

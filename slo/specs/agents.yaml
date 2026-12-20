@@ -16,6 +16,7 @@ slos:
       labels: {category: engineering}
       annotations:
         summary: "Agent runs are failing faster than the 95% objective allows"
+        runbook_url: "https://github.com/Platform-all-the-things/foundation-observability/blob/main/docs/runbooks/agents.md#agentrunsuccess"
       page_alert: {labels: {severity: critical}}
       ticket_alert: {labels: {severity: warning}}
   - name: "runs-are-timely"
@@ -32,5 +33,6 @@ slos:
       labels: {category: engineering}
       annotations:
         summary: "Agent runs are slower than the 90% within 8 s objective allows"
+        runbook_url: "https://github.com/Platform-all-the-things/foundation-observability/blob/main/docs/runbooks/agents.md#agentrunlatency"
       page_alert: {labels: {severity: warning}}
       ticket_alert: {labels: {severity: warning}}

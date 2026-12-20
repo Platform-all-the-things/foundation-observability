@@ -14,6 +14,12 @@ data:
         cloud_provider: {{ .Values.global.cloud.provider }}
     rule_files:
       - /etc/prometheus/rules-*.yaml
+    {{- if .Values.targets.alertmanager }}
+    alerting:
+      alertmanagers:
+        - static_configs:
+            - targets: [{{ .Values.targets.alertmanager | quote }}]
+    {{- end }}
     scrape_configs:
       {{- range $job, $target := dict "prometheus" "localhost:9090" "otel-collector" .Values.targets.otelCollector "tempo" .Values.targets.tempo "loki" .Values.targets.loki "grafana" .Values.targets.grafana }}
       - job_name: {{ $job }}

@@ -19,5 +19,6 @@ slos:
       labels: {category: engineering}
       annotations:
         summary: "Model requests are failing faster than the 99% objective allows"
+        runbook_url: "https://github.com/Platform-all-the-things/foundation-observability/blob/main/docs/runbooks/llm.md#modelgatewayavailability"
       page_alert: {labels: {severity: critical}}
       ticket_alert: {labels: {severity: warning}}

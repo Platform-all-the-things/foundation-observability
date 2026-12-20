@@ -8,18 +8,21 @@ groups:
         labels: {severity: warning, category: engineering}
         annotations:
           summary: "More than 5% of model requests fail"
+          runbook_url: "https://github.com/Platform-all-the-things/foundation-observability/blob/main/docs/runbooks/llm.md#litellmfailureratiohigh"
       - alert: LiteLLMLatencyHigh
         expr: histogram_quantile(0.95, sum by (le) (rate(litellm_request_total_latency_metric_bucket[10m]))) > 10
         for: 10m
         labels: {severity: warning, category: engineering}
         annotations:
           summary: "p95 model request latency is above 10 s"
+          runbook_url: "https://github.com/Platform-all-the-things/foundation-observability/blob/main/docs/runbooks/llm.md#litellmlatencyhigh"
       - alert: LiteLLMDeploymentDegraded
         expr: max by (litellm_model_name) (litellm_deployment_state) >= 1
         for: 5m
         labels: {severity: warning, category: engineering}
         annotations:
           summary: "Model deployment {{ $labels.litellm_model_name }} is partly or fully down"
+          runbook_url: "https://github.com/Platform-all-the-things/foundation-observability/blob/main/docs/runbooks/llm.md#litellmdeploymentdegraded"
       - alert: LiteLLMKeyBudgetExhausted
         expr: litellm_remaining_api_key_budget_metric <= 0
         for: 1m
@@ -27,9 +30,11 @@ groups:
         annotations:
           summary: "API key {{ $labels.api_key_alias }} has used its whole budget"
           description: "Its requests are refused until the budget resets or is raised."
+          runbook_url: "https://github.com/Platform-all-the-things/foundation-observability/blob/main/docs/runbooks/llm.md#litellmkeybudgetexhausted"
       - alert: LiteLLMSpendSpike
         expr: sum(increase(litellm_spend_metric_total[1h])) > 3 * sum(increase(litellm_spend_metric_total[1h] offset 1d))
         for: 15m
         labels: {severity: warning, category: engineering}
         annotations:
           summary: "Model spend in the last hour is more than three times the same hour yesterday"
+          runbook_url: "https://github.com/Platform-all-the-things/foundation-observability/blob/main/docs/runbooks/llm.md#litellmspendspike"
