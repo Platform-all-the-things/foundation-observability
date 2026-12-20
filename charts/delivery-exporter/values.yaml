@@ -1,0 +1,97 @@
+global:
+  cloud:
+    provider: ""
+    region: ""
+    nodeSelector: {}
+    tolerations: []
+  environment: ""
+  org:
+    profile: foundation
+    owner: platform-foundation
+    repo: foundation-observability
+
+nameOverride: ""
+fullnameOverride: ""
+replicaCount: 1
+
+# Pinned Python (multi-arch). The exporter script is mounted from a ConfigMap.
+image:
+  repository: docker.io/library/python
+  tag: "3.15.3-slim"
+  digest: "sha256:614f36057c9e5cc2d5e0f537d9e6986170e27bc010d05aefe969ab3e11da9f5f"
+
+containerPort: 9101
+args: []
+
+podSecurityContext:
+  runAsUser: 65534
+  fsGroup: 65534
+
+serviceAccount:
+  create: true
+  name: ""
+  automountToken: false
+  cloudIdentity: ""
+
+service:
+  type: ClusterIP
+  port: 9101
+  internal: true
+  loadBalancerSourceRanges: []
+
+telemetry:
+  otlpEndpoint: ""
+
+# Prometheus finds the pod by these (kubernetesDiscovery in the prometheus chart).
+podAnnotations:
+  prometheus.io/scrape: "true"
+  prometheus.io/port: "9101"
+  prometheus.io/path: /metrics
+
+resources:
+  requests:
+    cpu: 20m
+    memory: 48Mi
+  limits:
+    cpu: 200m
+    memory: 128Mi
+
+probes:
+  readiness:
+    httpGet:
+      path: /healthz
+      port: http
+    periodSeconds: 10
+  liveness:
+    httpGet:
+      path: /healthz
+      port: http
+    periodSeconds: 30
+
+extraVolumes: []
+extraVolumeMounts:
+  - name: app
+    mountPath: /app
+    readOnly: true
+
+test:
+  path: /metrics
+
+# The organisation to observe, how often, and how far back a fresh start looks.
+github:
+  org: Platform-all-the-things
+  pollSeconds: 300
+  lookbackDays: 14
+  # A read-only token (repo metadata, pull requests, deployments) in an existing Secret in this
+  # namespace. Without one the exporter runs unauthenticated: 60 API calls an hour, fine only for a quick look.
+  tokenSecret:
+    name: ""
+    key: token
+test:
+  path: /ready
+
+# helm test image: the python image has no shell tools, so the test uses busybox (multi-arch, pinned).
+testImage:
+  repository: docker.io/library/busybox
+  tag: "1.37.0"
+  digest: "sha256:5b0da975d434fb4475a57a353c505122dffbe8b066b7414a3a4391e20bc41028"

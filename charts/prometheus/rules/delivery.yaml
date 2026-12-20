@@ -1,0 +1,35 @@
+# Alerts on the delivery exporter and the controls it watches (charts/delivery-exporter).
+groups:
+  - name: delivery
+    rules:
+      - alert: DeliveryExporterStale
+        expr: time() - max(delivery_exporter_last_success_timestamp_seconds) > 1800
+        for: 5m
+        labels: {severity: warning, category: security}
+        annotations:
+          summary: "The delivery exporter has not read GitHub successfully for 30 minutes"
+          description: "Control-health and delivery dashboards are going stale. Check the token and the exporter logs."
+      - alert: DeliveryExporterMissing
+        expr: absent(delivery_exporter_last_success_timestamp_seconds)
+        for: 15m
+        labels: {severity: warning, category: security}
+        annotations:
+          summary: "No delivery exporter is reporting"
+      - alert: MergeWithoutApproval
+        expr: sum by (repo) (increase(control_unreviewed_merges_total[1h])) > 0
+        labels: {severity: warning, category: security}
+        annotations:
+          summary: "A pull request was merged in {{ $labels.repo }} without an approving review"
+          description: "Either a bypass was used or the ruleset is not binding this repository."
+      - alert: RepositoryOutsideGrammar
+        expr: sum(control_repos{managed="false"}) > 0
+        for: 1h
+        labels: {severity: warning, category: security}
+        annotations:
+          summary: "Repositories exist whose names do not follow <profile>-<subject>, so no profile governs them"
+      - alert: ProductionChangeFailureHigh
+        expr: sum(increase(delivery_deployments_total{environment="production",state="failure"}[1d])) / sum(increase(delivery_deployments_total{environment="production"}[1d])) > 0.3
+        for: 1h
+        labels: {severity: warning, category: engineering}
+        annotations:
+          summary: "More than 30% of production deployments failed in the last day"

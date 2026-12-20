@@ -131,6 +131,36 @@ def agent_runs():
     return d
 
 
+def delivery():
+    prod = 'environment="production"'
+    d = Dashboard("eng-delivery", "Engineering / Delivery health (DORA)",
+                  "How fast and how safely changes reach production, from pull requests and deployments (charts/delivery-exporter). Repository-level facts only: no lines of code, no velocity, nothing per person.",
+                  ["engineering", "delivery", "dora"])
+    banner(d)
+    d.stat("Production deploys (range)", f'sum(increase(delivery_deployments_total{{{prod},state="success"}}[$__range])) or vector(0)', "short", w=5, h=3)
+    d.stat("Change failure rate", f'sum(increase(delivery_deployments_total{{{prod},state="failure"}}[$__range])) / sum(increase(delivery_deployments_total{{{prod}}}[$__range]))',
+           "percentunit", w=5, h=3, thresholds=steps(("green", None), ("orange", 0.15), ("red", 0.3)), decimals=1)
+    d.stat("Lead time, merge to production (p50)", 'histogram_quantile(0.5, sum by (le) (increase(delivery_merge_to_production_seconds_bucket[$__range])))', "s", w=7, h=3)
+    d.stat("Recovery time (p50)", 'histogram_quantile(0.5, sum by (le) (increase(delivery_recovery_seconds_bucket[$__range])))', "s", w=7, h=3)
+    d.row("Deployment frequency and stability")
+    d.ts("Deployments per day by environment and outcome", 'sum by (environment, state) (increase(delivery_deployments_total[1d]))', "short", stack=True)
+    d.ts("Change failure rate by repository", f'sum by (repo) (increase(delivery_deployments_total{{{prod},state="failure"}}[1d])) / sum by (repo) (increase(delivery_deployments_total{{{prod}}}[1d]))',
+         "percentunit", min_=0, thresholds=steps(("green", None), ("orange", 0.15), ("red", 0.3)))
+    d.row("Lead time and recovery")
+    for q, name in ((0.5, "p50"), (0.9, "p90")):
+        d.ts(f"Pull request open to merge ({name})", f'histogram_quantile({q}, sum by (le, repo) (increase(delivery_pr_open_to_merge_seconds_bucket[$__range])))', "s", w=6, h=7)
+    d.ts("Merge to production (p50 / p90)", [d.q('histogram_quantile(0.5, sum by (le) (increase(delivery_merge_to_production_seconds_bucket[$__range])))', "p50"),
+                                            d.q('histogram_quantile(0.9, sum by (le) (increase(delivery_merge_to_production_seconds_bucket[$__range])))', "p90")], "s", w=6, h=7)
+    d.ts("Recovery after a failed production deploy (p50 / p90)", [d.q('histogram_quantile(0.5, sum by (le) (increase(delivery_recovery_seconds_bucket[$__range])))', "p50"),
+                                                                 d.q('histogram_quantile(0.9, sum by (le) (increase(delivery_recovery_seconds_bucket[$__range])))', "p90")], "s", w=6, h=7)
+    d.row("Per repository")
+    d.table("Pull requests merged and production deploys (range)", [
+        'sum by (repo) (increase(control_merged_prs_total[$__range]))',
+        f'sum by (repo) (increase(delivery_deployments_total{{{prod},state="success"}}[$__range]))'], w=24, h=8,
+        rename={"repo": "Repository", "Value #A": "PRs merged", "Value #B": "Production deploys"}, sort="PRs merged")
+    return d
+
+
 def platform_health():
     d = Dashboard("eng-telemetry-platform", "Engineering / Telemetry platform health",
                   "Is the observability stack itself healthy and within its budget (7-day retention, about 5 GB in-cluster)?",
@@ -252,6 +282,29 @@ def agent_identity():
     return d
 
 
+def control_health():
+    d = Dashboard("sec-control-health", "Security / Control health",
+                  "Are the organisation's controls holding: repositories under the naming grammar, every merge reviewed, the exporter that watches them alive.",
+                  ["security", "controls", "governance"])
+    banner(d)
+    d.stat("Repositories outside the grammar", 'sum(control_repos{managed="false"}) or vector(0)', "short", w=6, h=3, thresholds=steps(("green", None), ("orange", 1)),
+           desc="Repositories whose name is not <profile>-<subject> (plan section 4). They have no profile, so no ruleset binds them.")
+    d.stat("Merges without an approving review (range)", 'sum(increase(control_unreviewed_merges_total[$__range])) or vector(0)', "short", w=6, h=3, thresholds=steps(("green", None), ("red", 1)))
+    d.stat("Share of merges reviewed (range)", '1 - (sum(increase(control_unreviewed_merges_total[$__range])) or vector(0)) / sum(increase(control_merged_prs_total[$__range]))',
+           "percentunit", w=6, h=3, thresholds=steps(("red", None), ("orange", 0.95), ("green", 1)), decimals=1)
+    d.stat("Exporter last success", 'time() - max(delivery_exporter_last_success_timestamp_seconds)', "s", w=6, h=3, thresholds=steps(("green", None), ("orange", 900), ("red", 1800)))
+    d.row("Reviews")
+    d.ts("Merges without an approving review per day", 'sum by (repo) (increase(control_unreviewed_merges_total[1d]))', "short", stack=True, w=12, h=8)
+    d.table("Merged and unreviewed by repository (range)", [
+        'sum by (repo) (increase(control_merged_prs_total[$__range]))',
+        'sum by (repo) (increase(control_unreviewed_merges_total[$__range]))'], w=12, h=8,
+        rename={"repo": "Repository", "Value #A": "Merged", "Value #B": "Without approval"}, sort="Without approval")
+    d.row("Repositories")
+    d.ts("Repositories by grammar", 'sum by (managed) (control_repos)', "short", w=12, h=7)
+    d.ts("Failed production deploys per day", 'sum by (repo) (increase(delivery_deployments_total{environment="production",state="failure"}[1d]))', "short", stack=True, w=12, h=7)
+    return d
+
+
 def approvals_policy():
     d = Dashboard("sec-approvals-policy", "Security / Approvals and policy violations",
                   "Human approval of what the agent recommends (the agent never releases a hold alone), and everything that breaks a policy: denied tools, budgets, rate limits, telemetry contract violations.",
@@ -283,7 +336,7 @@ def approvals_policy():
     return d
 
 
-ALL = [service_health, llm_usage, agent_runs, slos, platform_health, tool_grants, agent_identity, approvals_policy]
+ALL = [service_health, llm_usage, agent_runs, delivery, slos, platform_health, tool_grants, agent_identity, approvals_policy, control_health]
 
 
 def main():
