@@ -1,0 +1,61 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: {{ include "jml-sweeper.fullname" . }}
+  labels:
+    {{- include "jml-sweeper.labels" . | nindent 4 }}
+spec:
+  schedule: {{ .Values.schedule | quote }}
+  concurrencyPolicy: {{ .Values.concurrencyPolicy | quote }}
+  successfulJobsHistoryLimit: {{ .Values.successfulJobsHistoryLimit }}
+  failedJobsHistoryLimit: {{ .Values.failedJobsHistoryLimit }}
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      template:
+        metadata:
+          labels:
+            {{- include "jml-sweeper.labels" . | nindent 12 }}
+        spec:
+          serviceAccountName: {{ include "jml-sweeper.serviceAccountName" . }}
+          automountServiceAccountToken: {{ .Values.serviceAccount.automountToken }}
+          restartPolicy: Never
+          securityContext:
+            {{- toYaml .Values.podSecurityContext | nindent 12 }}
+          containers:
+            - name: sweeper
+              image: {{ include "jml-sweeper.image" . | quote }}
+              imagePullPolicy: IfNotPresent
+              command:
+                - python3
+                - /app/sweeper.py
+              args:
+                - --inventory
+                - {{ .Values.sweeper.inventoryPath | quote }}
+                - --output
+                - {{ .Values.sweeper.outputPath | quote }}
+                {{- if .Values.sweeper.revoke }}
+                - --revoke
+                {{- end }}
+              securityContext:
+                {{- toYaml .Values.securityContext | nindent 16 }}
+              resources:
+                {{- toYaml .Values.resources | nindent 16 }}
+              volumeMounts:
+                - name: script
+                  mountPath: /app
+                  readOnly: true
+                - name: inventory
+                  mountPath: /etc/jml
+                  readOnly: true
+                - name: tmp
+                  mountPath: /tmp
+          volumes:
+            - name: script
+              configMap:
+                name: {{ include "jml-sweeper.fullname" . }}-script
+            - name: inventory
+              configMap:
+                name: {{ include "jml-sweeper.fullname" . }}-inventory
+            - name: tmp
+              emptyDir: {}

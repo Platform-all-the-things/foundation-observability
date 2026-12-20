@@ -1,0 +1,12 @@
+apiVersion: v2
+name: jml-sweeper
+description: "Joiner-mover-leaver sweeper CronJob (capabilities A6 / S1.4): finds orphaned tool grants, expired or ownerless virtual-key records, and retired agent identities. Dry-run by default; revokes only when explicitly enabled."
+type: application
+version: 0.1.0
+appVersion: "3.15.3-slim"
+home: https://github.com/Platform-all-the-things/foundation-observability
+sources:
+  - https://github.com/Platform-all-the-things/foundation-observability
+annotations:
+  org.profile: foundation
+  org.owner: platform-foundation

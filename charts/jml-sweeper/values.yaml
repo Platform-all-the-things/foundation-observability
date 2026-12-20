@@ -1,0 +1,100 @@
+global:
+  environment: ""
+  org:
+    profile: foundation
+    owner: platform-foundation
+    repo: foundation-observability
+
+nameOverride: ""
+fullnameOverride: ""
+
+# Pinned Python (multi-arch). The sweeper script is mounted from a ConfigMap.
+image:
+  repository: docker.io/library/python
+  tag: "3.15.3-slim"
+  digest: "sha256:614f36057c9e5cc2d5e0f537d9e6986170e27bc010d05aefe969ab3e11da9f5f"
+
+schedule: "0 3 * * *"
+concurrencyPolicy: Forbid
+successfulJobsHistoryLimit: 3
+failedJobsHistoryLimit: 3
+
+serviceAccount:
+  create: true
+  name: ""
+  automountToken: false
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 65534
+  runAsGroup: 65534
+  fsGroup: 65534
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  runAsNonRoot: true
+  capabilities:
+    drop:
+      - ALL
+
+resources:
+  requests:
+    cpu: 20m
+    memory: 48Mi
+  limits:
+    cpu: 200m
+    memory: 128Mi
+
+sweeper:
+  # Dry-run by default. Revocation requires explicit revoke: true.
+  revoke: false
+  inventoryPath: /etc/jml/inventory.json
+  outputPath: /tmp/jml-report.json
+  # Fixture inventory uses invented names only.
+  fixtureInventory:
+    owners:
+      - id: team-credit-ops
+        status: active
+      - id: team-pricing-ops
+        status: active
+      - id: team-former-pilot
+        status: departed
+    agents:
+      - id: agent-credit-rev
+        owner: team-credit-ops
+        status: active
+      - id: agent-legacy-ops
+        owner: team-former-pilot
+        status: retired
+    tool_grants:
+      - id: grant-credit-read
+        agent: agent-credit-rev
+        owner: team-credit-ops
+        tool: get_customer_credit
+        status: active
+      - id: grant-orphan-owner
+        agent: agent-credit-rev
+        owner: team-former-pilot
+        tool: list_open_holds
+        status: active
+      - id: grant-retired-agent
+        agent: agent-legacy-ops
+        owner: team-pricing-ops
+        tool: add_hold_note
+        status: active
+    virtual_keys:
+      - id: vk-credit-active
+        owner: team-credit-ops
+        expires_at: "2030-01-01T00:00:00Z"
+        status: active
+      - id: vk-expired-demo
+        owner: team-pricing-ops
+        expires_at: "2024-01-01T00:00:00Z"
+        status: active
+      - id: vk-ownerless
+        owner: ""
+        expires_at: "2030-01-01T00:00:00Z"
+        status: active
