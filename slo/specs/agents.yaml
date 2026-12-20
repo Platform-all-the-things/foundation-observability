@@ -1,0 +1,36 @@
+version: "prometheus/v1"
+service: "agents"
+labels:
+  owner: platform-foundation
+  tier: "2"
+slos:
+  - name: "runs-succeed"
+    objective: 95
+    description: "Agent runs finish without an error status (traces: gen_ai.operation.name=invoke_agent)."
+    sli:
+      events:
+        error_query: sum(rate(traces_spanmetrics_calls_total{gen_ai_operation_name="invoke_agent",status_code="STATUS_CODE_ERROR"}[{{.window}}]))
+        total_query: sum(rate(traces_spanmetrics_calls_total{gen_ai_operation_name="invoke_agent"}[{{.window}}]))
+    alerting:
+      name: AgentRunSuccess
+      labels: {category: engineering}
+      annotations:
+        summary: "Agent runs are failing faster than the 95% objective allows"
+      page_alert: {labels: {severity: critical}}
+      ticket_alert: {labels: {severity: warning}}
+  - name: "runs-are-timely"
+    objective: 90
+    description: "Agent runs finish within 8.192 s (Tempo span-metric bucket boundary)."
+    sli:
+      events:
+        error_query: |
+          sum(rate(traces_spanmetrics_latency_count{gen_ai_operation_name="invoke_agent"}[{{.window}}]))
+          - sum(rate(traces_spanmetrics_latency_bucket{gen_ai_operation_name="invoke_agent",le="8.192"}[{{.window}}]))
+        total_query: sum(rate(traces_spanmetrics_latency_count{gen_ai_operation_name="invoke_agent"}[{{.window}}]))
+    alerting:
+      name: AgentRunLatency
+      labels: {category: engineering}
+      annotations:
+        summary: "Agent runs are slower than the 90% within 8 s objective allows"
+      page_alert: {labels: {severity: warning}}
+      ticket_alert: {labels: {severity: warning}}
