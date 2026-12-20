@@ -353,8 +353,10 @@ def main(argv: list[str] | None = None) -> int:
         if args.cmd == "try-delete":
             client = S3WormClient(args.endpoint, args.access_key, args.secret_key)
             status, body = client.delete_object_version(args.bucket, args.key, args.version_id)
-            print(json.dumps({"status_code": status, "body": body.decode("utf-8", errors="replace")}))
-            return 0 if status == 403 else 1
+            body_text = body.decode("utf-8", errors="replace")
+            print(json.dumps({"status_code": status, "body": body_text}))
+            refused = status == 403 or (status == 400 and "worm" in body_text.lower())
+            return 0 if refused else 1
     except Exception as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 1
