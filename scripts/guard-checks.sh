@@ -7,14 +7,14 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 fail=0
-for c in otel-collector prometheus alertmanager tempo loki grafana delivery-exporter; do helm dependency build "charts/$c" >/dev/null; done
+for c in otel-collector prometheus alertmanager tempo loki grafana delivery-exporter inventory-drift-exporter; do helm dependency build "charts/$c" >/dev/null; done
 expect_fail() {
   local why="$1"; shift
   if helm template neg "$@" >/dev/null 2>&1; then echo "FAIL guard     $why (rendered, should be refused)"; fail=1
   else echo "ok   guard     $why"; fi
 }
 A=(-f adapters/local/values.yaml)
-for c in otel-collector prometheus alertmanager tempo loki grafana delivery-exporter; do
+for c in otel-collector prometheus alertmanager tempo loki grafana delivery-exporter inventory-drift-exporter; do
   expect_fail "$c: no adapter file"  "charts/$c" -f "charts/$c/values-local.yaml"
   expect_fail "$c: latest tag"       "charts/$c" "${A[@]}" -f "charts/$c/values-local.yaml" --set image.tag=latest
   expect_fail "$c: unpinned image"   "charts/$c" "${A[@]}" -f "charts/$c/values-local.yaml" --set image.digest=

@@ -1,0 +1,167 @@
+global:
+  cloud:
+    provider: ""
+    region: ""
+    nodeSelector: {}
+    tolerations: []
+  environment: ""
+  org:
+    profile: foundation
+    owner: platform-foundation
+    repo: foundation-observability
+
+nameOverride: ""
+fullnameOverride: ""
+replicaCount: 1
+
+# Pinned Python (multi-arch). The exporter script is mounted from a ConfigMap.
+image:
+  repository: docker.io/library/python
+  tag: "3.15.3-slim"
+  digest: "sha256:614f36057c9e5cc2d5e0f537d9e6986170e27bc010d05aefe969ab3e11da9f5f"
+
+containerPort: 9102
+args: []
+
+podSecurityContext:
+  runAsUser: 65534
+  fsGroup: 65534
+
+serviceAccount:
+  create: true
+  name: ""
+  automountToken: false
+  cloudIdentity: ""
+
+service:
+  type: ClusterIP
+  port: 9102
+  internal: true
+  loadBalancerSourceRanges: []
+
+telemetry:
+  otlpEndpoint: ""
+
+# Prometheus discovers the pod via these annotations.
+podAnnotations:
+  prometheus.io/scrape: "true"
+  prometheus.io/port: "9102"
+  prometheus.io/path: /metrics
+
+resources:
+  requests:
+    cpu: 20m
+    memory: 48Mi
+  limits:
+    cpu: 200m
+    memory: 128Mi
+
+probes:
+  readiness:
+    httpGet:
+      path: /healthz
+      port: http
+    periodSeconds: 10
+  liveness:
+    httpGet:
+      path: /healthz
+      port: http
+    periodSeconds: 30
+
+extraVolumes: []
+extraVolumeMounts:
+  - name: app
+    mountPath: /app
+    readOnly: true
+  - name: inventory-data
+    mountPath: /etc/inventory
+    readOnly: true
+  - name: inventory-prompts
+    mountPath: /etc/inventory/prompts
+    readOnly: true
+
+inventory:
+  pollSeconds: 60
+  expectedPath: /etc/inventory/expected.json
+  observedPath: /etc/inventory/observed.json
+  promptsDir: /etc/inventory/prompts
+  # Existing ConfigMap names if supplying external baseline/observed snapshots or prompt files.
+  # When empty, the chart mounts the bundled showcase snapshot ConfigMaps.
+  existingConfigMap: ""
+  existingPromptsConfigMap: ""
+  baseline:
+    agents:
+      hold-desk-credit:
+        namespace: release-hold-desk
+        clearance: confidential
+        model_route: default
+        enabled: true
+      hold-desk-pricing:
+        namespace: release-hold-desk
+        clearance: confidential
+        model_route: default
+        enabled: true
+    skills:
+      hold-desk-credit:
+        stage: credit
+        version: "0.1.0"
+        max_tool_calls: 8
+        human_approval_required: true
+      hold-desk-pricing:
+        stage: pricing
+        version: "0.1.0"
+        max_tool_calls: 8
+        human_approval_required: true
+    tool_grants:
+      hold-desk-credit:
+        tools:
+          - list_open_holds
+          - get_hold
+          - get_customer_credit
+          - list_customer_invoices
+          - get_order
+          - add_hold_note
+      hold-desk-pricing:
+        tools:
+          - list_open_holds
+          - get_hold
+          - get_order
+          - add_hold_note
+    secrets:
+      release-hold-desk/erp-endpoint-ref:
+        namespace: release-hold-desk
+        type: Opaque
+        keys:
+          - endpoint_url
+        revision: "1"
+    network_policies:
+      release-hold-desk/default-deny-all:
+        namespace: release-hold-desk
+        default_deny: true
+        policy_types:
+          - Ingress
+          - Egress
+        egress_allow:
+          - release-erp-mock
+          - litellm
+    prompt_hashes:
+      hold-desk-credit:
+        path: hold-desk-credit.md
+        sha256: "sha256:fe0350c543b9bdfd4daa004998dbe9b8488e17be1107f84384827207e54b311f"
+      hold-desk-pricing:
+        path: hold-desk-pricing.md
+        sha256: "sha256:e98e9a067aab7621bfe16307e74b49157dc349ab7e6c289c7fd703c590b6c5ec"
+  prompts:
+    hold-desk-credit.md: |
+      You are the Hold Desk credit review agent. Recommend release, keep_hold, or escalate. Never release a hold directly.
+    hold-desk-pricing.md: |
+      You are the Hold Desk pricing review agent. Recommend release, keep_hold, or escalate. Never release a hold directly.
+
+test:
+  path: /healthz
+
+# helm test image: busybox (multi-arch, pinned) to check /healthz and /metrics.
+testImage:
+  repository: docker.io/library/busybox
+  tag: "1.37.0"
+  digest: "sha256:5b0da975d434fb4475a57a353c505122dffbe8b066b7414a3a4391e20bc41028"
