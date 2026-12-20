@@ -1,0 +1,19 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "jml-sweeper.fullname" . }}-script
+  labels:
+    {{- include "jml-sweeper.labels" . | nindent 4 }}
+data:
+  sweeper.py: |
+    {{- .Files.Get "files/sweeper.py" | nindent 4 }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "jml-sweeper.fullname" . }}-inventory
+  labels:
+    {{- include "jml-sweeper.labels" . | nindent 4 }}
+data:
+  inventory.json: |
+    {{- .Values.sweeper.fixtureInventory | toPrettyJson | nindent 4 }}

@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["image", "schedule", "sweeper"],
+  "properties": {
+    "image": {
+      "type": "object",
+      "required": ["repository", "tag", "digest"],
+      "properties": {
+        "repository": { "type": "string", "minLength": 1 },
+        "tag": { "type": "string", "minLength": 1, "not": { "const": "latest" } },
+        "digest": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" }
+      }
+    },
+    "schedule": { "type": "string", "minLength": 1 },
+    "sweeper": {
+      "type": "object",
+      "required": ["revoke", "inventoryPath", "outputPath"],
+      "properties": {
+        "revoke": { "type": "boolean" },
+        "inventoryPath": { "type": "string", "minLength": 1 },
+        "outputPath": { "type": "string", "minLength": 1 }
+      }
+    }
+  }
+}
