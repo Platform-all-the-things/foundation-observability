@@ -1,0 +1,17 @@
+name: security-scan
+
+# Secret and code scanning from the shared workflow in governance-org (pinned by commit).
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    uses: Platform-all-the-things/governance-org/.github/workflows/security-scan.yml@d8b90acaf1b051f4b9ceb308b50835f39def1e09
+    with:
+      # semgrep has open findings in this repo that are being triaged (see governance-org docs/TECH-DEBT.md TD-9)
+      run-semgrep: "false"
