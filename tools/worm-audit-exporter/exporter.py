@@ -237,6 +237,7 @@ class S3WormClient:
 
         req = urllib.request.Request(url, data=body if method in ("PUT", "POST") else None, headers=req_headers, method=method)
         try:
+            # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected -- the URL is built from the operator-configured object store endpoint and bucket, not request input
             with urllib.request.urlopen(req, timeout=10) as resp:
                 resp_headers = {k.lower(): v for k, v in resp.headers.items()}
                 return resp.status, resp_headers, resp.read()

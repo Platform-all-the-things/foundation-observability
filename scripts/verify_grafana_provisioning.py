@@ -85,6 +85,7 @@ def validate_dashboard_dir(dashboards_dir, expected_count=None):
 
 
 def _get_json(url):
+    # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected -- check script; the Grafana address is passed on the command line
     with urllib.request.urlopen(url, timeout=15) as resp:
         if resp.status != 200:
             raise RuntimeError(f"GET {url} returned HTTP {resp.status}")

@@ -50,6 +50,7 @@ class GitHub:
         req = urllib.request.Request(url, headers={"Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28",
                                                    "User-Agent": "platform-delivery-exporter",
                                                    **({"Authorization": "Bearer " + self.token} if self.token else {})})
+        # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected -- the API base is the operator's config (default https://api.github.com), not request input
         with urllib.request.urlopen(req, timeout=30) as r:
             return json.load(r)
 
