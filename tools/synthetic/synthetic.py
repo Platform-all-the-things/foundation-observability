@@ -74,6 +74,7 @@ def rid(n):
 def post(base, path, body):
     req = urllib.request.Request(base + path, data=json.dumps(body).encode(), headers={"Content-Type": "application/json"})
     try:
+        # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected -- synthetic data tool; the base URL is passed on the command line
         urllib.request.urlopen(req, timeout=5).read()
     except Exception as exc:  # the stack may be starting
         print("push failed:", path, exc)

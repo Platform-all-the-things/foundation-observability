@@ -20,6 +20,7 @@ EXPECTED_EMPTY = ("ALERTS", "slo:", "delivery_deployments_total{environment=\"pr
 
 
 def get(url):
+    # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected -- check script; the URL is the local stack address passed on the command line
     with urllib.request.urlopen(url, timeout=30) as r:
         return json.load(r)
 
@@ -81,6 +82,7 @@ def main():
                     body = json.dumps({"queries": [dict(t, intervalMs=15000, maxDataPoints=500)], "from": "now-30m", "to": "now"}).encode()
                     req = urllib.request.Request(a.grafana + "/api/ds/query", data=body, headers={"Content-Type": "application/json"})
                     try:
+                        # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected -- check script; the URL is the local stack address passed on the command line
                         res = json.load(urllib.request.urlopen(req, timeout=60))["results"]["A"]
                         err = res.get("error")
                     except Exception as exc:
