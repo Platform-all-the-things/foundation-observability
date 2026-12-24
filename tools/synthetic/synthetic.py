@@ -220,11 +220,20 @@ def one_agent_run(base, rng):
                                                 "reason": "Authorization" if (denied or unauth) else "", "route": "mcp", "synthetic": "true"})
     # Hold Desk contract
     STATE.inc("holddesk_recommendations_total", {"stage": "credit" if "credit" in name else "pricing", "synthetic": "true"})
+    ptok, ctok = rng.randint(800, 2500), rng.randint(100, 500)
+    STATE.inc("holddesk_model_calls_total", {"synthetic": "true"})
+    STATE.inc("holddesk_model_tokens_total", {"kind": "prompt", "synthetic": "true"}, ptok)
+    STATE.inc("holddesk_model_tokens_total", {"kind": "completion", "synthetic": "true"}, ctok)
+    STATE.inc("holddesk_model_cost_usd_total", {"synthetic": "true"}, (ptok * 0.6 + ctok * 2.5) / 1e6)
     if rng.random() < 0.6 and not run_err:
         STATE.g["holddesk_pending_approvals"] = min(25, STATE.g["holddesk_pending_approvals"] + 1)
     elif STATE.g["holddesk_pending_approvals"] > 0:
         STATE.g["holddesk_pending_approvals"] -= 1
-        STATE.inc("holddesk_approval_decisions_total", {"decision": rng.choice(["approved", "approved", "rejected", "expired"]), "synthetic": "true"})
+        decision = rng.choice(["approved", "approved", "rejected", "expired"])
+        STATE.inc("holddesk_approval_decisions_total", {"decision": decision, "synthetic": "true"})
+        if decision != "expired":
+            rec = rng.choice(["release", "release", "keep_hold", "escalate"])
+            STATE.inc("holddesk_agent_decisions_total", {"recommendation": rec, "decision": decision, "synthetic": "true"})
         STATE.observe("holddesk_approval_wait_seconds", {"synthetic": "true"}, rng.uniform(20, 1800), [30, 60, 300, 900, 1800, 3600])
 
 
