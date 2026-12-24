@@ -336,7 +336,36 @@ def approvals_policy():
     return d
 
 
-ALL = [service_health, llm_usage, agent_runs, delivery, slos, platform_health, tool_grants, agent_identity, approvals_policy, control_health]
+def hold_desk_value():
+    d = Dashboard("eng-hold-desk-value", "Hold Desk / Value: time to clear, agreement, cost",
+                  "The three numbers that show whether Hold Desk is worth running: how long a hold takes from recommendation to decision, how often people agree with the agent, and what each recommendation costs in model spend.",
+                  ["engineering", "hold-desk", "value"])
+    banner(d)
+    agreed = ('(sum(increase(holddesk_agent_decisions_total{recommendation="release",decision="approved"}[$__range])) '
+              '+ sum(increase(holddesk_agent_decisions_total{recommendation="keep_hold",decision="rejected"}[$__range])))')
+    decided = 'sum(increase(holddesk_agent_decisions_total{recommendation=~"release|keep_hold"}[$__range]))'
+    d.stat("Median time to clear a hold", 'histogram_quantile(0.5, sum by (le) (increase(holddesk_approval_wait_seconds_bucket[$__range])))', "s", w=6, h=4,
+           desc="From the recommendation to the person's decision. Bucket resolution, so read it as a range, not an exact figure.")
+    d.stat("Agreement with the agent", f'{agreed} / {decided}', "percentunit", w=6, h=4, decimals=0,
+           desc="Approved when the agent said release, rejected when it said keep_hold. Escalations are left out (the agent made no call).")
+    d.stat("Model cost per recommendation", 'sum(increase(holddesk_model_cost_usd_total[$__range])) / sum(increase(holddesk_model_calls_total[$__range]))', "currencyUSD", w=6, h=4, decimals=4,
+           desc="Token counts from the model gateway times the price set in LLM_PRICE_IN_PER_MTOK and LLM_PRICE_OUT_PER_MTOK. Shows 0 until a price is configured.")
+    d.stat("Decisions in range", 'sum(increase(holddesk_approval_decisions_total[$__range]))', "short", w=6, h=4)
+    d.row("Time to clear")
+    d.ts("Time to decision p50 / p95", [d.q(f'histogram_quantile(0.5, sum by (le) (rate(holddesk_approval_wait_seconds_bucket[{R}])))', "p50"),
+                                        d.q(f'histogram_quantile(0.95, sum by (le) (rate(holddesk_approval_wait_seconds_bucket[{R}])))', "p95")], "s", w=12, h=7)
+    d.ts("Holds waiting for a person", 'sum(holddesk_pending_approvals)', "short", w=12, h=7)
+    d.row("Agreement")
+    d.ts("Decisions by the agent's recommendation", 'sum by (recommendation, decision) (increase(holddesk_agent_decisions_total[1h]))', "short", stack=True, w=12, h=7)
+    d.ts("Agreement over time", '(sum(increase(holddesk_agent_decisions_total{recommendation="release",decision="approved"}[6h])) + sum(increase(holddesk_agent_decisions_total{recommendation="keep_hold",decision="rejected"}[6h]))) / sum(increase(holddesk_agent_decisions_total{recommendation=~"release|keep_hold"}[6h]))',
+         "percentunit", w=12, h=7, min_=0)
+    d.row("Cost")
+    d.ts("Model spend per hour", 'sum(increase(holddesk_model_cost_usd_total[1h]))', "currencyUSD", w=12, h=7)
+    d.ts("Tokens per hour", 'sum by (kind) (increase(holddesk_model_tokens_total[1h]))', "short", stack=True, w=12, h=7)
+    return d
+
+
+ALL = [service_health, llm_usage, agent_runs, delivery, slos, platform_health, tool_grants, agent_identity, approvals_policy, control_health, hold_desk_value]
 
 
 def main():

@@ -31,7 +31,7 @@ class DashboardProvisioningTests(unittest.TestCase):
 
             generated = sorted(f for f in os.listdir(tmpdir) if f.endswith(".json"))
             committed = sorted(f for f in os.listdir(self.dashboards_dir) if f.endswith(".json"))
-            self.assertEqual(len(committed), 10)
+            self.assertEqual(len(committed), 11)
             self.assertEqual(committed, generated)
 
             for name in committed:
@@ -46,8 +46,8 @@ class DashboardProvisioningTests(unittest.TestCase):
                 )
 
     def test_all_ten_dashboards_pass_schema_and_datasource_validation(self):
-        dashboards = verifier.validate_dashboard_dir(self.dashboards_dir, expected_count=10)
-        self.assertEqual(len(dashboards), 10)
+        dashboards = verifier.validate_dashboard_dir(self.dashboards_dir, expected_count=11)
+        self.assertEqual(len(dashboards), 11)
         self.assertIn("sec-approvals-policy", dashboards)
         self.assertIn("eng-service-health", dashboards)
 
