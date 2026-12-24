@@ -62,6 +62,10 @@ endpoint needs an API key: set `platformApps[].bearerTokenSecret` on the Prometh
 | `holddesk_approval_decisions_total{decision}` | `approved`, `rejected`, `expired` |
 | `holddesk_approval_wait_seconds` (histogram) | Time from recommendation to decision |
 | `holddesk_unapproved_release_attempts_total` | Release calls without an approval. Must stay 0 |
+| `holddesk_agent_decisions_total{recommendation,decision}` | A person's decision against the agent's recommendation (`release`, `keep_hold`, `escalate`; `approved`, `rejected`) |
+| `holddesk_model_calls_total` | Model calls made for recommendations |
+| `holddesk_model_tokens_total{kind}` | Tokens used, `prompt` or `completion` |
+| `holddesk_model_cost_usd_total` | Model spend: token counts times the configured price (0 until a price is set) |
 
 ## Metrics: delivery exporter (charts/delivery-exporter)
 

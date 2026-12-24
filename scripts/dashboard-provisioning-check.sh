@@ -2,7 +2,7 @@
 # Verify Grafana dashboard provisioning end-to-end:
 #   1. Static generator drift, schema, datasource, and negative validator tests.
 #   2. Live read-only Grafana container (pinned chart image) with rendered provisioning
-#      configs and all 10 dashboards verified via Grafana HTTP API.
+#      configs and all 11 dashboards verified via Grafana HTTP API.
 #   3. Negative live test: corrupt dashboard fails provisioning verification.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -61,7 +61,7 @@ open(os.path.join(sys.argv[1], "datasources", "datasources.yaml"), "w", encoding
 open(os.path.join(sys.argv[1], "dashboards", "dashboards.yaml"), "w", encoding="utf-8").write(strip4(db_block))
 PY
   cp charts/grafana/dashboards/*.json "$WORK/dashboards/"
-  echo "ok   extracted provisioning config and 10 dashboards"
+  echo "ok   extracted provisioning config and 11 dashboards"
 fi
 
 wait_grafana() {
@@ -75,7 +75,7 @@ wait_grafana() {
   return 1
 }
 
-echo "==> Step 3 (positive): Start read-only Grafana container and verify all 10 provisioned dashboards"
+echo "==> Step 3 (positive): Start read-only Grafana container and verify all 11 provisioned dashboards"
 docker run -d --name "$GRAFANA_GOOD" \
   --user 472:472 --read-only \
   --cap-drop ALL --security-opt no-new-privileges:true \
@@ -98,7 +98,7 @@ wait_grafana "$PORT_GOOD" || { docker logs "$GRAFANA_GOOD"; exit 1; }
 python3 -I scripts/verify_grafana_provisioning.py \
   --grafana "http://127.0.0.1:${PORT_GOOD}" \
   --dashboards "$WORK/dashboards" \
-  --expected-count 10
+  --expected-count 11
 
 echo "==> Step 4 (negative): Missing/corrupt dashboard must fail live provisioning verification"
 mkdir -p "$WORK/bad-dashboards"
@@ -127,7 +127,7 @@ wait_grafana "$PORT_BAD" || { docker logs "$GRAFANA_BAD"; exit 1; }
 if python3 -I scripts/verify_grafana_provisioning.py \
   --grafana "http://127.0.0.1:${PORT_BAD}" \
   --dashboards "$WORK/dashboards" \
-  --expected-count 10 >"$WORK/neg.log" 2>&1; then
+  --expected-count 11 >"$WORK/neg.log" 2>&1; then
   echo "FAIL: verifier unexpectedly passed against Grafana with missing/corrupt dashboards"
   exit 1
 fi
