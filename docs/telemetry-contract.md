@@ -59,6 +59,7 @@ endpoint needs an API key: set `platformApps[].bearerTokenSecret` on the Prometh
 |---|---|
 | `holddesk_recommendations_total{stage}` | Recommendations the agent produced |
 | `holddesk_pending_approvals` (gauge) | Recommendations waiting for a human |
+| `holddesk_database_up` (gauge) | 1 if the database answered at the last scrape, else 0; absent without a database |
 | `holddesk_approval_decisions_total{decision}` | `approved`, `rejected`, `expired` |
 | `holddesk_approval_wait_seconds` (histogram) | Time from recommendation to decision |
 | `holddesk_unapproved_release_attempts_total` | Release calls without an approval. Must stay 0 |

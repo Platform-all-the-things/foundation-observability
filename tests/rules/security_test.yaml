@@ -53,3 +53,20 @@ tests:
               summary: "Scrape target agentgateway (gw:15020) is down"
               description: "Prometheus cannot scrape it, so its dashboards go blank."
               runbook_url: "https://github.com/Platform-all-the-things/foundation-observability/blob/main/docs/runbooks/platform.md#scrapetargetdown"
+  # The database stops answering at minute 5: HoldDeskDatabaseDown fires after 2 minutes, not before.
+  - interval: 1m
+    input_series:
+      - series: 'holddesk_database_up{job="hold-desk-backend",instance="backend:8080"}'
+        values: '1x4 0x15'
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: HoldDeskDatabaseDown
+        exp_alerts: []
+      - eval_time: 10m
+        alertname: HoldDeskDatabaseDown
+        exp_alerts:
+          - exp_labels: {severity: critical, category: engineering}
+            exp_annotations:
+              summary: "The Hold Desk backend cannot reach its database"
+              description: "The pod stays up, but approvals are refused and nothing can be released until the database answers."
+              runbook_url: "https://github.com/Platform-all-the-things/foundation-observability/blob/main/docs/runbooks/platform.md#holddeskdatabasedown"
