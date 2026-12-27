@@ -10,9 +10,9 @@ permissions:
 
 jobs:
   charts:
-    uses: Platform-all-the-things/governance-org/.github/workflows/helm-chart-ci.yml@main
+    uses: Platform-all-the-things/governance-org/.github/workflows/helm-chart-ci.yml@7ea75558dd65033df3e470bb151c9920c6652750
     with:
-      governance-ref: main
+      governance-ref: 7ea75558dd65033df3e470bb151c9920c6652750
       adapters-path: adapters
       # The shared workflow installs the cloud-adapter chart from GHCR first, and nothing is
       # published there yet. The kind-install job below does the same install without it.
@@ -28,6 +28,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: Platform-all-the-things/governance-org
+          ref: 7ea75558dd65033df3e470bb151c9920c6652750
           path: .governance
           persist-credentials: false
       - name: Forbidden terms, secret scan, licence
