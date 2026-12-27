@@ -85,7 +85,7 @@ class State:
     def __init__(self):
         self.lock = threading.Lock()
         self.c = {}
-        self.g = {"holddesk_pending_approvals": 0}
+        self.g = {"holddesk_pending_approvals": 0, "holddesk_database_up": 1}
         self.h = {}
 
     def inc(self, name, labels, v=1.0):

@@ -53,3 +53,13 @@
   1. Check TSDB head series count and top cardinality metrics in Prometheus status UI.
   2. Verify whether retention sizing matches the environment's traffic volume.
 - **Remediation:** Drop unnecessary high-cardinality series or adjust `retention.size` and `dataVolumeSizeLimit` via PR.
+
+## HoldDeskDatabaseDown
+
+- **Severity / Category:** `critical` / `engineering`
+- **Signal:** `holddesk_database_up` is 0 on any backend replica for 2 minutes.
+- **What still holds:** the pod stays up, approvals are refused and nothing is released.
+- **Triage:**
+  1. Check the database pod or managed instance, and its recent events.
+  2. Look for `postgres pool error` in the backend logs; check network policies between the backend and the database.
+- **Remediation:** Restore the database. The backend reconnects by itself; approvals work again without a restart.
