@@ -76,7 +76,7 @@ def _sanitize_entry(kind, entry):
             else:
                 cleaned[k] = v
         elif isinstance(v, dict):
-            cleaned[k] = _sanitize_entry("", v)
+            cleaned[k] = _sanitize_entry(kind, v)
         else:
             cleaned[k] = v
     if kind == "prompt_hashes" and "sha256" in cleaned:
@@ -109,15 +109,18 @@ def resolve_live_prompts(expected, observed, prompts_dir):
     """Compute live SHA-256 digests from prompt files in prompts_dir when configured."""
     if not prompts_dir or not os.path.isdir(prompts_dir):
         return observed
+    prompts_root = os.path.realpath(prompts_dir)
     resolved = {k: dict(v) for k, v in observed.items()}
     obs_prompts = dict(resolved.get("prompt_hashes", {}))
     expected_prompts = expected.get("prompt_hashes", {})
 
     seen_files = set()
     for skill, exp_meta in expected_prompts.items():
-        rel_path = exp_meta.get("path") or f"{skill}.md"
-        full_path = os.path.join(prompts_dir, rel_path)
-        seen_files.add(os.path.normpath(rel_path))
+        rel_path = str(exp_meta.get("path") or f"{skill}.md")
+        full_path = os.path.realpath(os.path.join(prompts_root, rel_path))
+        if os.path.commonpath([prompts_root, full_path]) != prompts_root:
+            raise ValueError(f"prompt path escapes prompts_dir: {rel_path!r}")
+        seen_files.add(os.path.relpath(full_path, prompts_root))
         if os.path.isfile(full_path):
             obs_prompts[skill] = {
                 "path": rel_path,
@@ -128,13 +131,13 @@ def resolve_live_prompts(expected, observed, prompts_dir):
             obs_prompts.pop(skill, None)
 
     # Detect unexpected prompt files on disk that are not declared in baseline.
-    for fname in sorted(os.listdir(prompts_dir)):
+    for fname in sorted(os.listdir(prompts_root)):
         if fname.startswith("."):
             continue
-        full_path = os.path.join(prompts_dir, fname)
-        if not os.path.isfile(full_path):
+        full_path = os.path.realpath(os.path.join(prompts_root, fname))
+        if os.path.commonpath([prompts_root, full_path]) != prompts_root or not os.path.isfile(full_path):
             continue
-        if os.path.normpath(fname) not in seen_files:
+        if os.path.relpath(full_path, prompts_root) not in seen_files:
             skill_name = os.path.splitext(fname)[0]
             if skill_name not in obs_prompts:
                 obs_prompts[skill_name] = {

@@ -80,17 +80,27 @@ def verify_chain(records: list[dict]) -> None:
         expected_prev = expected_hash
 
 
+def _sd_escape(val: object) -> str:
+    return str(val).replace("\\", "\\\\").replace('"', '\\"').replace("]", "\\]").replace("\r", " ").replace("\n", " ")
+
+
+def _syslog_token(val: object, fallback: str = "-") -> str:
+    s = "".join(ch for ch in str(val) if 33 <= ord(ch) <= 126)
+    return s[:128] or fallback
+
+
 def format_syslog_rfc5424(record: dict, hostname: str = "hold-desk-audit") -> str:
     # PRI 134 = local0 (16) * 8 + info (6)
-    ts = record["at"]
-    corr = record["correlation_id"]
+    ts = _syslog_token(record["at"])
+    host = _syslog_token(hostname, "hold-desk-audit")
+    corr = _syslog_token(record["correlation_id"])
     sd = (
-        f'[audit@32473 seq="{record["seq"]}" '
-        f'record_hash="{record["record_hash"]}" '
-        f'prev_hash="{record["prev_hash"]}"]'
+        f'[audit@32473 seq="{_sd_escape(record["seq"])}" '
+        f'record_hash="{_sd_escape(record["record_hash"])}" '
+        f'prev_hash="{_sd_escape(record["prev_hash"])}"]'
     )
-    msg = json.dumps(record, sort_keys=True, separators=(",", ":"))
-    return f"<134>1 {ts} {hostname} worm-exporter - {corr} {sd} {msg}\n"
+    msg = json.dumps(record, sort_keys=True, separators=(",", ":")).replace("\r", "\\r").replace("\n", "\\n")
+    return f"<134>1 {ts} {host} worm-exporter - {corr} {sd} {msg}\n"
 
 
 # --- Backend audit chain anchor (row 52b) ------------------------------------------------------------------------
@@ -140,6 +150,16 @@ def build_anchor_record(head: str, length: int, previous_anchor_hash: str = GENE
 def send_syslog_tcp(host: str, port: int, message: str, timeout: float = 5.0) -> None:
     with socket.create_connection((host, port), timeout=timeout) as sock:
         sock.sendall(message.encode("utf-8"))
+
+
+def send_syslog_tls(host: str, port: int, message: str, cafile: str | None = None, timeout: float = 5.0) -> None:
+    import ssl
+
+    ctx = ssl.create_default_context(cafile=cafile)
+    ctx.minimum_version = ssl.TLSVersion.TLSv1_2
+    with socket.create_connection((host, port), timeout=timeout) as raw:
+        with ctx.wrap_socket(raw, server_hostname=host) as tls_sock:
+            tls_sock.sendall(message.encode("utf-8"))
 
 
 class S3WormClient:
